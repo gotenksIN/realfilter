@@ -1,0 +1,258 @@
+name: Build release packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing GitHub release tag (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+      - id: meta
+        name: Validate release tag and create source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^project(realtek-mic-effects VERSION \([^ ]*\).*/\1/p' CMakeLists.txt)"
+          if [[ -z "${version}" ]]; then
+              echo "Could not read the project version from CMakeLists.txt." >&2
+              exit 1
+          fi
+          if [[ "${RELEASE_TAG}" != "v${version}" ]]; then
+              echo "Release tag ${RELEASE_TAG} does not match project version v${version}." >&2
+              exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          .github/scripts/make-source-archive.sh "${PWD}/dist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-archive
+          path: dist/realfilter-*.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  build-arch:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+      - name: Build Arch package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/arch
+          docker run --rm --platform linux/amd64 \
+            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/artifacts/arch:/out" \
+            -e VERSION="${VERSION}" \
+            archlinux:base-devel /src/repo/.github/scripts/build-arch.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-arch
+          path: artifacts/arch/*
+          if-no-files-found: error
+
+  build-debian:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-archive
+          path: dist
+      - name: Build Debian package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/debian
+          docker run --rm --platform linux/amd64 \
+            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
+            -v "${GITHUB_WORKSPACE}/artifacts/debian:/out" \
+            -e VERSION="${VERSION}" \
+            debian:sid-slim /src/repo/.github/scripts/build-debian.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-debian
+          path: artifacts/debian/*
+          if-no-files-found: error
+
+  build-ubuntu-2604:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-archive
+          path: dist
+      - name: Build Ubuntu 26.04 package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/ubuntu-2604
+          docker run --rm --platform linux/amd64 \
+            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
+            -v "${GITHUB_WORKSPACE}/artifacts/ubuntu-2604:/out" \
+            -e VERSION="${VERSION}" \
+            ubuntu:26.04 /src/repo/.github/scripts/build-ubuntu-2604.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-ubuntu-2604
+          path: artifacts/ubuntu-2604/*
+          if-no-files-found: error
+
+  build-fedora:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-archive
+          path: dist
+      - name: Build Fedora package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/fedora
+          docker run --rm --platform linux/amd64 \
+            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
+            -v "${GITHUB_WORKSPACE}/artifacts/fedora:/out" \
+            -e VERSION="${VERSION}" \
+            fedora:45 /src/repo/.github/scripts/build-fedora.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-fedora
+          path: artifacts/fedora/*
+          if-no-files-found: error
+
+  build-alpine:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-archive
+          path: dist
+      - name: Build Alpine package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/alpine
+          docker run --rm --platform linux/amd64 \
+            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
+            -v "${GITHUB_WORKSPACE}/artifacts/alpine:/out" \
+            -e VERSION="${VERSION}" \
+            alpine:edge sh /src/repo/.github/scripts/build-alpine.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-alpine
+          path: artifacts/alpine/*
+          if-no-files-found: error
+
+  build-nix:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+      - name: Build Nix package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/nix
+          docker run --rm --platform linux/amd64 \
+            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/artifacts/nix:/out" \
+            -e VERSION="${VERSION}" \
+            nixos/nix:latest /src/repo/.github/scripts/build-nix.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-nix
+          path: artifacts/nix/*
+          if-no-files-found: error
+
+  publish-release:
+    needs:
+      - build-arch
+      - build-debian
+      - build-ubuntu-2604
+      - build-fedora
+      - build-alpine
+      - build-nix
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: package-*
+          merge-multiple: true
+      - name: Attach packages to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          gh release view "${RELEASE_TAG}" >/dev/null
+          mapfile -t files < <(find release-assets -maxdepth 1 -type f | sort)
+          if [[ "${#files[@]}" -eq 0 ]]; then
+              echo "No package files were downloaded." >&2
+              exit 1
+          fi
+          ls -lh "${files[@]}"
+          gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber

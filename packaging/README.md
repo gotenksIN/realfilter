@@ -114,6 +114,15 @@ CMake installs:
 - When creating the release, update snapshot versions, watch metadata, checksums, and Manifests from the real tag archive.
   Never fake checksums or Manifests.
 
+## Release workflow
+
+`.github/workflows/build-release-packages.yml` builds x86_64 packages for Arch, Debian unstable/testing, Ubuntu 26.04, Fedora 45, Alpine edge, and NixOS when a GitHub release is published.
+You can also run it manually with `workflow_dispatch` and an existing release tag such as `v0.1.0`.
+The tag must match the project version in `CMakeLists.txt`.
+The workflow creates a source archive from the tag, runs each distribution build in a container through `.github/scripts/build-*.sh`, uploads the package artifacts, and attaches them to that release with `gh release upload`.
+It does not create tags or releases or submit packages to distribution repositories.
+Gentoo packaging remains a manual recipe until its build is covered by the workflow.
+
 ## Distribution support matrix
 
 The status and version data below reflect release contents as of 2026-12-16.
@@ -157,10 +166,10 @@ Run these commands in a Linux x86_64 environment after you meet the tag and rele
 
 ## Validation status
 
-This macOS workspace has no Docker daemon or Linux builder, so it cannot run real distribution builds.
+The release workflow's x86_64 Docker build scripts were run locally for Debian unstable, Ubuntu 26.04, Fedora 45, Alpine edge, and NixOS, and the Arch recipe was built with the same `makepkg` steps.
+The workflow YAML passes `actionlint`.
 Static checks completed: bash and dash syntax checks, ShellCheck, Python `rpm-spec` parsing of the Fedora spec, Deb822 parsing and a `debian/rules` make dry-run, Nix parse/eval and `nix flake check --no-build`, `xmllint` on Gentoo `metadata.xml`, and `git diff --check`.
-No real package build, PipeWire plugin load, or LV2 plugin load has run yet.
-Real package builds and runtime plugin tests still need Linux x86_64 CI, containers, `mock`, COPR, or GitHub Actions.
+PipeWire plugin load, LV2 plugin load, and runtime audio tests still need a real Linux x86_64 desktop session.
 
 ## Release and validation steps
 
