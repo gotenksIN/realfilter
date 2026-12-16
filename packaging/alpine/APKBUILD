@@ -1,0 +1,43 @@
+# Maintainer: Omkar Chandorkar <gotenksIN@aospa.co>
+pkgname=realtek-mic-effects
+pkgver=0.1.0
+pkgrel=0
+pkgdesc="PipeWire SPA AEC and LV2 noise suppression for Realtek microphone arrays"
+url="https://github.com/gotenksIN/realfilter"
+arch="x86_64"
+license="MIT"
+depends="pipewire-echo-cancel pipewire-tools"
+subpackages="$pkgname-doc"
+makedepends="clang23 lld23 llvm23 cmake pkgconf samurai fftw-dev libsndfile-dev pipewire-dev lv2-dev"
+source="https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.gz"
+builddir="$srcdir/realfilter-$pkgver"
+options="!check" # no test suite
+
+# The v0.1.0 release tag does not exist yet. Create the tag first, then run
+# `abuild checksum` in this directory to fill in the source hash.
+sha512sums=""
+
+build() {
+	cmake -S "$builddir" -B "$builddir/build" -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_C_COMPILER=clang-23 \
+		-DCMAKE_CXX_COMPILER=clang++-23 \
+		-DCMAKE_AR=/usr/lib/llvm23/bin/llvm-ar \
+		-DCMAKE_RANLIB=/usr/lib/llvm23/bin/llvm-ranlib \
+		-DCMAKE_LINKER_TYPE=LLD \
+		-DRMIC_NATIVE_ARCH=OFF \
+		-DRMIC_SPA_PLUGIN_DIR=/usr/lib/spa-0.2/aec \
+		-DRMIC_LV2_DIR=/usr/lib/lv2 \
+		-DRMIC_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user
+	cmake --build "$builddir/build"
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install "$builddir/build"
+	# Alpine uses OpenRC, so omit the systemd user unit and sidetone wrapper.
+	# A one-off pw-loopback command still works for live monitoring.
+	rm -f "$pkgdir/usr/lib/systemd/user/realtek-mic-sidetone.service" \
+		"$pkgdir/usr/bin/realtek-mic-sidetone"
+	rmdir -p "$pkgdir/usr/lib/systemd/user" 2>/dev/null || true
+}
