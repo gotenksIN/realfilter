@@ -123,7 +123,7 @@ if ! systemctl --user show-environment >/dev/null 2>&1; then
 fi
 
 if ! systemctl --user cat "${UNIT}" >/dev/null 2>&1; then
-    echo "${UNIT} is not installed. Run scripts/install.sh first." >&2
+    echo "${UNIT} is not installed. Install the realtek-mic-effects package, or run scripts/install.sh from a source checkout." >&2
     exit 1
 fi
 
