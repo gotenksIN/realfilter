@@ -33,6 +33,7 @@ BDEPEND="
 	llvm-core/clang:23
 	llvm-core/lld:23
 	llvm-core/llvm:23
+	llvm-runtimes/compiler-rt-sanitizers:23[cfi]
 "
 
 src_configure() {
@@ -45,6 +46,7 @@ src_configure() {
 
 	local mycmakeargs=(
 		-DCMAKE_LINKER_TYPE=LLD
+		-DCMAKE_CXX_SCAN_FOR_MODULES=OFF
 		-DRMIC_NATIVE_ARCH=OFF
 		-DRMIC_SPA_PLUGIN_DIR="$(get_libdir)/spa-0.2/aec"
 		-DRMIC_LV2_DIR="$(get_libdir)/lv2"
