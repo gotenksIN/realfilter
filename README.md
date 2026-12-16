@@ -71,6 +71,8 @@ Omit `--ref` to run without echo cancellation.
 
 ## Install
 
+See [installation.md](installation.md) for installing release packages and activating the effects.
+
 ### Distribution package
 
 Install the `realtek-mic-effects` package for your distribution. It installs the SPA plugin, LV2 bundle, `rmic-process`, the `realtek-mic-sidetone` command, the systemd user unit (disabled by default), and an example config at `/usr/share/realtek-mic-effects/60-realtek-mic-effects.conf`. On Alpine, the package omits the sidetone command and systemd user unit because Alpine uses OpenRC. On NixOS, enable `services.realtek-mic-effects` as described in [`packaging/README.md`](packaging/README.md).
