@@ -1,0 +1,29 @@
+#!/usr/bin/make -f
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all optimize=-lto
+include /usr/share/dpkg/architecture.mk
+
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_C_COMPILER=clang-23 \
+		-DCMAKE_CXX_COMPILER=clang++-23 \
+		-DCMAKE_AR=llvm-ar-23 \
+		-DCMAKE_RANLIB=llvm-ranlib-23 \
+		-DCMAKE_LINKER_TYPE=LLD \
+		-DRMIC_NATIVE_ARCH=OFF \
+		-DRMIC_SPA_PLUGIN_DIR=/usr/lib/$(DEB_HOST_MULTIARCH)/spa-0.2/aec \
+		-DRMIC_LV2_DIR=/usr/lib/lv2 \
+		-DRMIC_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user
+
+override_dh_auto_install:
+	dh_auto_install
+	rm -f debian/realtek-mic-effects/usr/share/doc/realtek-mic-effects/LICENSE
+
+override_dh_auto_test:
+	@:
+
+override_dh_installsystemduser:
+	dh_installsystemduser --no-enable
