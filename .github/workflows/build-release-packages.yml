@@ -26,12 +26,13 @@ jobs:
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
+          path: source
       - id: meta
         name: Validate release tag and create source archive
         shell: bash
         run: |
           set -euo pipefail
-          version="$(sed -n 's/^project(realtek-mic-effects VERSION \([^ ]*\).*/\1/p' CMakeLists.txt)"
+          version="$(sed -n 's/^project(realtek-mic-effects VERSION \([^ ]*\).*/\1/p' source/CMakeLists.txt)"
           if [[ -z "${version}" ]]; then
               echo "Could not read the project version from CMakeLists.txt." >&2
               exit 1
@@ -41,7 +42,10 @@ jobs:
               exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
-          .github/scripts/make-source-archive.sh "${PWD}/dist"
+          mkdir -p dist
+          git -C source archive --format=tar.gz \
+            --prefix="realfilter-${version}/" \
+            -o "${PWD}/dist/realfilter-${version}.tar.gz" HEAD
       - uses: actions/upload-artifact@v4
         with:
           name: source-archive
@@ -58,6 +62,11 @@ jobs:
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ci
       - name: Build Arch package
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -65,10 +74,11 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/arch
           docker run --rm --platform linux/amd64 \
-            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
             -v "${GITHUB_WORKSPACE}/artifacts/arch:/out" \
             -e VERSION="${VERSION}" \
-            archlinux:base-devel /src/repo/.github/scripts/build-arch.sh
+            archlinux:base-devel /src/ci/.github/scripts/build-arch.sh
       - uses: actions/upload-artifact@v4
         with:
           name: package-arch
@@ -84,6 +94,11 @@ jobs:
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ci
       - uses: actions/download-artifact@v4
         with:
           name: source-archive
@@ -95,11 +110,12 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/debian
           docker run --rm --platform linux/amd64 \
-            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
             -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
             -v "${GITHUB_WORKSPACE}/artifacts/debian:/out" \
             -e VERSION="${VERSION}" \
-            debian:sid-slim /src/repo/.github/scripts/build-debian.sh
+            debian:sid-slim /src/ci/.github/scripts/build-debian.sh
       - uses: actions/upload-artifact@v4
         with:
           name: package-debian
@@ -115,6 +131,11 @@ jobs:
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ci
       - uses: actions/download-artifact@v4
         with:
           name: source-archive
@@ -126,11 +147,12 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/ubuntu-2604
           docker run --rm --platform linux/amd64 \
-            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
             -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
             -v "${GITHUB_WORKSPACE}/artifacts/ubuntu-2604:/out" \
             -e VERSION="${VERSION}" \
-            ubuntu:26.04 /src/repo/.github/scripts/build-ubuntu-2604.sh
+            ubuntu:26.04 /src/ci/.github/scripts/build-ubuntu-2604.sh
       - uses: actions/upload-artifact@v4
         with:
           name: package-ubuntu-2604
@@ -146,6 +168,11 @@ jobs:
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ci
       - uses: actions/download-artifact@v4
         with:
           name: source-archive
@@ -157,11 +184,12 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/fedora
           docker run --rm --platform linux/amd64 \
-            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
             -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
             -v "${GITHUB_WORKSPACE}/artifacts/fedora:/out" \
             -e VERSION="${VERSION}" \
-            fedora:45 /src/repo/.github/scripts/build-fedora.sh
+            fedora:45 /src/ci/.github/scripts/build-fedora.sh
       - uses: actions/upload-artifact@v4
         with:
           name: package-fedora
@@ -177,6 +205,11 @@ jobs:
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ci
       - uses: actions/download-artifact@v4
         with:
           name: source-archive
@@ -188,11 +221,12 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/alpine
           docker run --rm --platform linux/amd64 \
-            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
             -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
             -v "${GITHUB_WORKSPACE}/artifacts/alpine:/out" \
             -e VERSION="${VERSION}" \
-            alpine:edge sh /src/repo/.github/scripts/build-alpine.sh
+            alpine:edge sh /src/ci/.github/scripts/build-alpine.sh
       - uses: actions/upload-artifact@v4
         with:
           name: package-alpine
@@ -208,6 +242,11 @@ jobs:
         with:
           ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ci
       - name: Build Nix package
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -215,10 +254,11 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/nix
           docker run --rm --platform linux/amd64 \
-            -v "${GITHUB_WORKSPACE}:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
             -v "${GITHUB_WORKSPACE}/artifacts/nix:/out" \
             -e VERSION="${VERSION}" \
-            nixos/nix:latest /src/repo/.github/scripts/build-nix.sh
+            nixos/nix:latest /src/ci/.github/scripts/build-nix.sh
       - uses: actions/upload-artifact@v4
         with:
           name: package-nix

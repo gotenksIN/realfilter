@@ -14,6 +14,7 @@ cp /src/repo/packaging/arch/PKGBUILD /home/builder/archpkg/PKGBUILD
 
 # Build the VCS package from the release commit without fetching moving main.
 cp -a /src/repo /tmp/source
+git config --global --add safe.directory /tmp/source
 cd /tmp/source
 if ! git symbolic-ref -q HEAD >/dev/null; then
     git checkout -qB ci-release HEAD
