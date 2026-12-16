@@ -6,11 +6,12 @@ Standards-Version: 4.7.4
 Rules-Requires-Root: no
 Homepage: https://github.com/gotenksIN/realfilter
 Build-Depends:
- debhelper-compat (= 14),
+ debhelper-compat (= 13),
  cmake (>= 3.31),
  clang-23,
  lld-23,
  llvm-23,
+ libclang-rt-23-dev,
  pkgconf,
  libfftw3-dev,
  libsndfile1-dev,

@@ -19,10 +19,13 @@ override_dh_auto_configure:
 		-DRMIC_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user
 
 override_dh_auto_install:
-	dh_auto_install
+	dh_auto_install --destdir=debian/realtek-mic-effects
 	rm -f debian/realtek-mic-effects/usr/share/doc/realtek-mic-effects/LICENSE
 
 override_dh_auto_test:
+	@:
+
+override_dh_dwz:
 	@:
 
 override_dh_installsystemduser:
