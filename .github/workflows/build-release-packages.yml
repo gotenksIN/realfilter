@@ -288,11 +288,11 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -euo pipefail
-          gh release view "${RELEASE_TAG}" >/dev/null
+          gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null
           mapfile -t files < <(find release-assets -maxdepth 1 -type f | sort)
           if [[ "${#files[@]}" -eq 0 ]]; then
               echo "No package files were downloaded." >&2
               exit 1
           fi
           ls -lh "${files[@]}"
-          gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+          gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
