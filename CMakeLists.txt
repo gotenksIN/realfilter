@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.31)
 project(realtek-mic-effects VERSION 0.1.0 LANGUAGES C CXX)
+include(GNUInstallDirs)
 
 # Clang 23 is the only supported compiler. Use `cmake --preset release`.
 foreach(lang C CXX)
@@ -117,6 +118,16 @@ pkg_check_modules(SPA REQUIRED IMPORTED_TARGET libspa-0.2)
 # The libspa-0.2 module version is always 0.2. The SPA headers ship with
 # PipeWire, so gate on the PipeWire version instead.
 pkg_check_modules(PIPEWIRE REQUIRED libpipewire-0.3>=1.6)
+pkg_get_variable(SPA_PLUGINDIR libspa-0.2 plugindir)
+if(NOT SPA_PLUGINDIR)
+    message(FATAL_ERROR "Failed to resolve libspa-0.2 plugindir via pkg-config.")
+endif()
+set(RMIC_SPA_PLUGIN_DIR "${SPA_PLUGINDIR}/aec" CACHE STRING
+    "Install directory for the PipeWire SPA audio.aec plugin")
+set(RMIC_LV2_DIR "${CMAKE_INSTALL_LIBDIR}/lv2" CACHE STRING
+    "Install directory for LV2 bundles")
+set(RMIC_SYSTEMD_USER_UNIT_DIR "lib/systemd/user" CACHE STRING
+    "Install directory for systemd user units")
 
 add_library(spa-aec-realtek SHARED
     src/spa/aec-realtek.c
@@ -165,3 +176,32 @@ add_executable(rmic-process
 )
 target_compile_definitions(rmic-process PRIVATE _POSIX_C_SOURCE=200809L)
 target_link_libraries(rmic-process PRIVATE rmicdsp PkgConfig::SNDFILE)
+
+# Installation layout for distribution packages and plain `cmake --install`.
+install(TARGETS spa-aec-realtek
+    LIBRARY DESTINATION "${RMIC_SPA_PLUGIN_DIR}"
+)
+install(TARGETS rmic_ns
+    LIBRARY DESTINATION "${RMIC_LV2_DIR}/rmic_ns.lv2"
+)
+install(FILES
+    lv2/rmic_ns.lv2/manifest.ttl
+    lv2/rmic_ns.lv2/rmic_ns.ttl
+    DESTINATION "${RMIC_LV2_DIR}/rmic_ns.lv2"
+)
+install(TARGETS rmic-process
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+)
+install(PROGRAMS scripts/sidetone.sh
+    DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    RENAME realtek-mic-sidetone
+)
+install(FILES config/realtek-mic-sidetone.service
+    DESTINATION "${RMIC_SYSTEMD_USER_UNIT_DIR}"
+)
+install(FILES config/60-realtek-mic-effects.conf
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/realtek-mic-effects"
+)
+install(FILES README.md LICENSE
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}"
+)
