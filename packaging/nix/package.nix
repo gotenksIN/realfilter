@@ -41,6 +41,7 @@ llvmPackages_23.stdenv.mkDerivation {
     "-DCMAKE_AR=${llvmPackages_23.llvm}/bin/llvm-ar"
     "-DCMAKE_RANLIB=${llvmPackages_23.llvm}/bin/llvm-ranlib"
     "-DCMAKE_LINKER_TYPE=LLD"
+    "-DCMAKE_CXX_SCAN_FOR_MODULES=OFF"
     "-DRMIC_NATIVE_ARCH=OFF"
     "-DRMIC_SPA_PLUGIN_DIR=${placeholder "out"}/lib/spa-0.2/aec"
     "-DRMIC_LV2_DIR=lib/lv2"
