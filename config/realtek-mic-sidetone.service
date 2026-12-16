@@ -1,8 +1,10 @@
 # Live monitoring (sidetone) of the Realtek Mic Effects source.
-# Install to ~/.config/systemd/user/realtek-mic-sidetone.service and manage with scripts/sidetone.sh.
-# Optional env files in ~/.config/realtek-mic-effects/:
+# Package installs this to /usr/lib/systemd/user/realtek-mic-sidetone.service
+# (source installs use ~/.config/systemd/user/). Manage with realtek-mic-sidetone
+# or scripts/sidetone.sh from a source checkout.
+# Optional env files in ${XDG_CONFIG_HOME:-$HOME/.config}/realtek-mic-effects/:
 #   sidetone.env       SIDETONE_ARGS="..." for extra pw-loopback flags.
-#   sidetone-sink.env  SIDETONE_SINK_ARGS="-P <sink>" (managed by sidetone.sh --sink; overrides -P).
+#   sidetone-sink.env  SIDETONE_SINK_ARGS="-P <sink>" (managed by --sink; overrides -P).
 
 [Unit]
 Description=Realtek Mic Effects sidetone (live mic monitoring)

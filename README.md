@@ -53,8 +53,10 @@ Outputs:
 
 ## Offline WAV processing
 
+Use `rmic-process` after a package install, or `./build/rmic-process` from a source build:
+
 ```bash
-./build/rmic-process --mic raw_mic.wav --ref speaker_loopback.wav --out clean_mic.wav
+rmic-process --mic raw_mic.wav --ref speaker_loopback.wav --out clean_mic.wav
 ```
 
 Omit `--ref` to run without echo cancellation.
@@ -69,6 +71,20 @@ Omit `--ref` to run without echo cancellation.
 
 ## Install
 
+### Distribution package
+
+Install the `realtek-mic-effects` package for your distribution. It installs the SPA plugin, LV2 bundle, `rmic-process`, the `realtek-mic-sidetone` command, the systemd user unit (disabled by default), and an example config at `/usr/share/realtek-mic-effects/60-realtek-mic-effects.conf`. On Alpine, the package omits the sidetone command and systemd user unit because Alpine uses OpenRC. On NixOS, enable `services.realtek-mic-effects` as described in [`packaging/README.md`](packaging/README.md).
+
+The package does not activate the effects or overwrite your user config. Copy the example to your user PipeWire directory when you want to enable it:
+
+```bash
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
+    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
+```
+
+### Source checkout
+
 Run the install script to build and install the LV2 bundle, PipeWire drop-in, sidetone service, and SPA plugin:
 
 ```bash
@@ -79,7 +95,7 @@ The script installs user files into `~/.lv2/`, `${XDG_CONFIG_HOME:-$HOME/.config
 If your system SPA plugin directory requires root, run the `sudo install` command the script prints.
 
 <details>
-<summary>Manual install commands</summary>
+<summary>Manual source-install commands</summary>
 
 ```bash
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -97,14 +113,21 @@ systemctl --user daemon-reload
 
 ### Activate and configure mic boost (0–30 dB)
 
-1. Restart PipeWire:
+1. If you installed a distribution package, create your user drop-in from the example first:
+   ```bash
+   CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+   install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
+       "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
+   ```
+
+2. Restart PipeWire:
 
    ```bash
    systemctl --user restart pipewire pipewire-pulse
    ```
 
-2. Select **Realtek Mic Effects (AEC + NS)** as your input device in desktop sound settings or your app.
-3. Configure hardware rear microphone boost (`ALC892` **Rear Mic Boost** steps from `0` to `+30 dB` in `10 dB` increments; `+10 dB` matches the Realtek Audio Console default):
+3. Select **Realtek Mic Effects (AEC + NS)** as your input device in desktop sound settings or your app.
+4. Configure hardware rear microphone boost (`ALC892` **Rear Mic Boost** steps from `0` to `+30 dB` in `10 dB` increments; `+10 dB` matches the Realtek Audio Console default):
    1. Find your card number with `arecord -l`.
    2. Set the boost interactively or from the command line:
       - Interactively: open `alsamixer -c <card>`, press `F4` for the **Capture** view, select **Rear Mic Boost**, and adjust to `0`, `10`, `20`, or `30 dB` (shown in the top-left `dB gain` readout).
@@ -123,7 +146,7 @@ systemctl --user daemon-reload
    PipeWire maps `100%` on the hardware mic slider to maximum ALSA gain, stacking `Capture` (`+30 dB`) on top of **Rear Mic Boost** (`+30 dB`) for `+60 dB` total and clipping the input.
    Lower the hardware mic slider in sound settings (or run `pactl set-source-volume <source> 40%`) before fine-tuning `Rear Mic Boost` and `Capture` in `alsamixer`; WirePlumber restores the PipeWire slider value on restart, which otherwise resets raw `amixer` changes back to `100%`.
 
-4. If your system has multiple microphones (such as a webcam mic), pin the hardware mic in `capture.props` inside `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf` and restart PipeWire:
+5. If your system has multiple microphones (such as a webcam mic), pin the hardware mic in `capture.props` inside `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf` and restart PipeWire:
 
    ```
    capture.props = {
@@ -148,25 +171,25 @@ pw-loopback -C realtek_mic_effects_source
 
 ### Permanent toggleable sidetone
 
-`scripts/sidetone.sh` manages the `realtek-mic-sidetone` systemd user service, persisting across logins:
+`realtek-mic-sidetone` (from a package install) or `scripts/sidetone.sh` (from a source checkout) manages the `realtek-mic-sidetone` systemd user service, persisting across logins. The packaged unit stays disabled until you turn sidetone on. Alpine packages omit the command and unit; use the one-off `pw-loopback -C realtek_mic_effects_source` command there:
 
 | Command | Effect |
 | --- | --- |
-| `./scripts/sidetone.sh on` | Start sidetone now and at login |
-| `./scripts/sidetone.sh off` | Stop sidetone and disable it at login |
-| `./scripts/sidetone.sh toggle` | Switch between on and off |
-| `./scripts/sidetone.sh status` | Show current state and pinned sink |
+| `realtek-mic-sidetone on` | Start sidetone now and at login |
+| `realtek-mic-sidetone off` | Stop sidetone and disable it at login |
+| `realtek-mic-sidetone toggle` | Switch between on and off |
+| `realtek-mic-sidetone status` | Show current state and pinned sink |
 
-Bind `<repo>/scripts/sidetone.sh toggle` to a desktop keyboard shortcut for one-key toggling.
+Bind `realtek-mic-sidetone toggle` (or `<repo>/scripts/sidetone.sh toggle` for a source checkout) to a desktop keyboard shortcut for one-key toggling.
 
 To pin sidetone to a specific headphone sink instead of the default output:
 
 ```bash
 pactl list short sinks
-./scripts/sidetone.sh --sink <sink_name>
+realtek-mic-sidetone --sink <sink_name>
 ```
 
-Clear the pin with `./scripts/sidetone.sh --sink default`.
+Clear the pin with `realtek-mic-sidetone --sink default`.
 Both loopback streams disable fallback (`node.dont-fallback=true`, `node.linger=true`), so sidetone waits if the processed source or pinned sink is absent rather than falling back to the raw mic or speakers.
 For extra `pw-loopback` flags (such as `SIDETONE_ARGS="-l 20"`), create `${XDG_CONFIG_HOME:-$HOME/.config}/realtek-mic-effects/sidetone.env`; a sink pinned via `--sink` is stored separately in `sidetone-sink.env` and overrides `-P` in `SIDETONE_ARGS`.
 
@@ -189,4 +212,4 @@ Pick one of these setups when using sidetone:
      ```
 
   2. Restart PipeWire and select **Realtek Mic Effects Reference** as your default playback output.
-  3. Pin sidetone to your hardware headphone sink (`./scripts/sidetone.sh --sink <sink_name>`) so sidetone bypasses the AEC reference.
+  3. Pin sidetone to your hardware headphone sink (`realtek-mic-sidetone --sink <sink_name>`) so sidetone bypasses the AEC reference.
