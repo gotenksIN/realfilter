@@ -13,7 +13,7 @@ addgroup builder abuild
 mkdir -p /home/builder/work
 cp "/src/dist/realfilter-${VERSION}.tar.gz" /home/builder/work/
 cp /src/repo/packaging/alpine/APKBUILD /home/builder/work/APKBUILD
-sed -i 's#^source=.*#source="realfilter-$pkgver.tar.gz"#' /home/builder/work/APKBUILD
+sed -i "s#^source=.*#source=\"realfilter-\$pkgver.tar.gz\"#" /home/builder/work/APKBUILD
 chown -R builder:builder /home/builder
 
 su - builder -c 'cd /home/builder/work && abuild-keygen -a -n -q'
