@@ -12,6 +12,7 @@ ExclusiveArch:  x86_64
 
 BuildRequires:  cmake
 BuildRequires:  clang
+BuildRequires:  compiler-rt
 BuildRequires:  lld
 BuildRequires:  llvm
 BuildRequires:  pkgconfig(fftw3f)
@@ -34,7 +35,7 @@ suppression plugin, an offline WAV processor, and a sidetone service.
 %autosetup -n realfilter-%{version}
 
 # Upstream enables ThinLTO, CFI, and _FORTIFY_SOURCE=3 only for CMAKE_BUILD_TYPE=Release.
-# Fedora's %cmake supplies the release flags and keeps its usual -O2.
+# Fedora's CMake macros supply the release flags and keep the usual -O2.
 %conf
 %cmake \
     -DCMAKE_BUILD_TYPE=Release \
@@ -53,7 +54,7 @@ suppression plugin, an offline WAV processor, and a sidetone service.
 
 %install
 %cmake_install
-# README stays where CMake installed it; license is handled by %license.
+# README stays where CMake installed it; the license macro handles LICENSE.
 rm -f %{buildroot}%{_pkgdocdir}/LICENSE
 
 %files
