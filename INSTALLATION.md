@@ -133,7 +133,7 @@ pw-loopback -C realtek_mic_effects_source
 
 ## Build from source
 
-See the main [README](README.md) for build prerequisites and `./scripts/install.sh`, or use the CMake install rules directly:
+See [ARCHITECTURE.md](ARCHITECTURE.md) for build prerequisites and `./scripts/install.sh`, or use the CMake install rules directly:
 
 ```bash
 cmake --preset release
