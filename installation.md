@@ -15,16 +15,27 @@ The GitHub release workflow publishes x86_64 packages for:
 - Alpine edge
 - NixOS
 
-Install the package for your distribution from the release assets, or build it from the recipe in `packaging/` or `debian/`.
+Install the package from your distribution's package source (the AUR for Arch) or from the release assets, or build it from the recipe in `packaging/` or `debian/`.
 
 ### Arch Linux
 
-The AUR package is named `realfilter`:
+Install the AUR package [`realfilter`](https://aur.archlinux.org/packages/realfilter) with an AUR helper:
 
 ```bash
-sudo pacman -U realfilter-<version>-x86_64.pkg.tar.zst
+yay -S realfilter
+# or: paru -S realfilter
 ```
 
+Or build it manually:
+
+```bash
+git clone https://aur.archlinux.org/realfilter.git
+cd realfilter
+makepkg -si
+```
+
+Install Arch packages from the AUR instead of the GitHub release assets.
+The AUR package is source-based: `makepkg` downloads the tagged source archive and builds the package on your machine. It does not ship a prebuilt binary.
 Do not install the optional `-debug` package unless you need debugging symbols.
 
 ### Debian and Ubuntu

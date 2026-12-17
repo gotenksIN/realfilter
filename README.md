@@ -9,6 +9,46 @@ Components:
 - **Offline WAV CLI** (`rmic-process`): processes WAV files through the same DSP pipeline.
 - **Sidetone service** (`realtek-mic-sidetone.service` + `scripts/sidetone.sh`): toggleable live mic monitoring, equivalent to Windows **Listen to this device**.
 
+## Installation
+
+### Arch Linux (AUR)
+
+The AUR package is [`realfilter`](https://aur.archlinux.org/packages/realfilter).
+It builds from the tagged source archive on your machine; the AUR does not distribute binaries.
+
+```bash
+yay -S realfilter
+# or: paru -S realfilter
+```
+
+Manual build:
+
+```bash
+git clone https://aur.archlinux.org/realfilter.git
+cd realfilter
+makepkg -si
+```
+
+### Other distributions
+
+Use the packages attached to the [latest release](https://github.com/gotenksIN/realfilter/releases) or the recipe for your distribution in `packaging/` or `debian/`.
+See [installation.md](installation.md) for per-distribution commands, including Debian, Ubuntu, Fedora, Alpine, NixOS, and Gentoo notes.
+
+### Activate the effects
+
+Packages install the plugin and tools but do not activate the effects or enable sidetone.
+Copy the example config, restart the user PipeWire services, and select **Realtek Mic Effects (AEC + NS)** as your input:
+
+```bash
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
+    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
+systemctl --user restart pipewire pipewire-pulse
+```
+
+On systemd systems, enable live monitoring with `realtek-mic-sidetone on`.
+See [Configuration](#configuration) and [Live mic monitoring (sidetone)](#live-mic-monitoring-sidetone) below.
+
 ## Prerequisites
 
 - Clang 23 (`clang-23`, `clang++-23`), LLD 23 (`ld.lld-23`), and LLVM 23 tools (`llvm-ar-23`, `llvm-ranlib-23`)
@@ -34,7 +74,7 @@ cmake --version
 pkg-config --modversion libpipewire-0.3
 ```
 
-## Build
+## Build from source
 
 ```bash
 cmake --preset release
@@ -51,41 +91,7 @@ Outputs:
 - `build/rmic_ns.lv2/` — LV2 plugin bundle
 - `build/rmic-process` — offline WAV processor
 
-## Offline WAV processing
-
-Use `rmic-process` after a package install, or `./build/rmic-process` from a source build:
-
-```bash
-rmic-process --mic raw_mic.wav --ref speaker_loopback.wav --out clean_mic.wav
-```
-
-Omit `--ref` to run without echo cancellation.
-
-| Option | Effect |
-| --- | --- |
-| `--no-aec` | Disable echo cancellation |
-| `--no-ns` | Disable noise suppression |
-| `--no-hpf` | Disable the 100 Hz high-pass filter |
-| `--floor-db <dB>` | Set the noise suppression floor (default `-18`) |
-| `--gain-db <dB>` | Set the digital output gain (default `0`) |
-
-## Install
-
-See [installation.md](installation.md) for installing release packages and activating the effects.
-
-### Distribution package
-
-Install the package for your distribution (`realfilter` on the AUR; `realtek-mic-effects` for the other recipes). It installs the SPA plugin, LV2 bundle, `rmic-process`, the `realtek-mic-sidetone` command, the systemd user unit (disabled by default), and an example config at `/usr/share/realtek-mic-effects/60-realtek-mic-effects.conf`. On Alpine, the package omits the sidetone command and systemd user unit because Alpine uses OpenRC. On NixOS, enable `services.realtek-mic-effects` as described in [`packaging/README.md`](packaging/README.md).
-
-The package does not activate the effects or overwrite your user config. Copy the example to your user PipeWire directory when you want to enable it:
-
-```bash
-CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
-    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
-```
-
-### Source checkout
+## Source installation
 
 Run the install script to build and install the LV2 bundle, PipeWire drop-in, sidetone service, and SPA plugin:
 
@@ -113,23 +119,38 @@ systemctl --user daemon-reload
 
 </details>
 
+## Offline WAV processing
+
+Use `rmic-process` after a package install, or `./build/rmic-process` from a source build:
+
+```bash
+rmic-process --mic raw_mic.wav --ref speaker_loopback.wav --out clean_mic.wav
+```
+
+Omit `--ref` to run without echo cancellation.
+
+| Option | Effect |
+| --- | --- |
+| `--no-aec` | Disable echo cancellation |
+| `--no-ns` | Disable noise suppression |
+| `--no-hpf` | Disable the 100 Hz high-pass filter |
+| `--floor-db <dB>` | Set the noise suppression floor (default `-18`) |
+| `--gain-db <dB>` | Set the digital output gain (default `0`) |
+
+## Configuration
+
 ### Activate and configure mic boost (0–30 dB)
 
-1. If you installed a distribution package, create your user drop-in from the example first:
+1. If you installed a distribution package, create your user drop-in from the example first, then restart PipeWire:
    ```bash
    CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
    install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
        "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
-   ```
-
-2. Restart PipeWire:
-
-   ```bash
    systemctl --user restart pipewire pipewire-pulse
    ```
 
-3. Select **Realtek Mic Effects (AEC + NS)** as your input device in desktop sound settings or your app.
-4. Configure hardware rear microphone boost (`ALC892` **Rear Mic Boost** steps from `0` to `+30 dB` in `10 dB` increments; `+10 dB` matches the Realtek Audio Console default):
+2. Select **Realtek Mic Effects (AEC + NS)** as your input device in desktop sound settings or your app.
+3. Configure hardware rear microphone boost (`ALC892` **Rear Mic Boost** steps from `0` to `+30 dB` in `10 dB` increments; `+10 dB` matches the Realtek Audio Console default):
    1. Find your card number with `arecord -l`.
    2. Set the boost interactively or from the command line:
       - Interactively: open `alsamixer -c <card>`, press `F4` for the **Capture** view, select **Rear Mic Boost**, and adjust to `0`, `10`, `20`, or `30 dB` (shown in the top-left `dB gain` readout).
@@ -148,7 +169,7 @@ systemctl --user daemon-reload
    PipeWire maps `100%` on the hardware mic slider to maximum ALSA gain, stacking `Capture` (`+30 dB`) on top of **Rear Mic Boost** (`+30 dB`) for `+60 dB` total and clipping the input.
    Lower the hardware mic slider in sound settings (or run `pactl set-source-volume <source> 40%`) before fine-tuning `Rear Mic Boost` and `Capture` in `alsamixer`; WirePlumber restores the PipeWire slider value on restart, which otherwise resets raw `amixer` changes back to `100%`.
 
-5. If your system has multiple microphones (such as a webcam mic), pin the hardware mic in `capture.props` inside `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf` and restart PipeWire:
+4. If your system has multiple microphones (such as a webcam mic), pin the hardware mic in `capture.props` inside `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf` and restart PipeWire:
 
    ```
    capture.props = {
