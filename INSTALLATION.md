@@ -104,7 +104,7 @@ systemctl --user restart pipewire pipewire-pulse
 
 On Alpine/OpenRC, restart PipeWire with OpenRC user service management instead.
 
-Edit `aec.args` in the user config to tune DSP parameters, and pin a specific microphone in `capture.props` if needed. See the main [README](README.md) for microphone boost and multi-microphone notes.
+Edit `aec.args` in the user config to tune DSP parameters, and pin a specific microphone in `capture.props` if needed. See [Runtime configuration](ARCHITECTURE.md#runtime-configuration) for microphone boost and multi-microphone notes.
 
 ## LV2 plugin
 
