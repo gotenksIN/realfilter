@@ -1,33 +1,21 @@
 # Maintainer: Omkar Chandorkar <gotenksIN@aospa.co>
 
-pkgname=realtek-mic-effects-git
-pkgver=r8.e4bf8bc
+pkgname=realfilter
+pkgver=0.1.0
 pkgrel=1
 pkgdesc="PipeWire AEC and noise suppression plugins with LV2 and offline CLI"
 arch=('x86_64')
 url="https://github.com/gotenksIN/realfilter"
 license=('MIT')
 depends=('fftw' 'glibc' 'libgcc' 'libsndfile' 'libpipewire' 'libstdc++' 'pipewire-audio')
-makedepends=('clang' 'lld' 'llvm' 'cmake' 'pkgconf' 'lv2' 'git')
-provides=('realtek-mic-effects')
-conflicts=('realtek-mic-effects')
-source=("$pkgname::git+https://github.com/gotenksIN/realfilter.git")
-sha256sums=('SKIP')
-
-pkgver() {
-	cd "$pkgname"
-	local tag
-	tag=$(git describe --long --tags --abbrev=7 2>/dev/null) || tag=""
-	if [[ -n $tag ]]; then
-		printf '%s\n' "$tag" | sed 's/^v//; s/\([^-]*-g\)/r\1/; s/-/./g'
-	else
-		printf 'r%s.%s\n' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
-	fi
-}
+makedepends=('clang' 'lld' 'llvm' 'cmake' 'pkgconf' 'lv2')
+source=("realfilter-$pkgver.tar.gz::https://github.com/gotenksIN/realfilter/archive/v$pkgver.tar.gz")
+sha256sums=('ec248e5abaf2d0b2ad397f49609850d5b05092ce53b974bfe9992acbb185e9e4')
 
 build() {
+	cd "$srcdir/realfilter-$pkgver"
 	# Upstream requires CMAKE_BUILD_TYPE=Release for its hardening flags; keep Arch's -O2.
-	cmake -S "$pkgname" -B build \
+	cmake -S . -B build \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG \
 		-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG \
@@ -43,7 +31,8 @@ build() {
 }
 
 package() {
+	cd "$srcdir/realfilter-$pkgver"
 	DESTDIR="$pkgdir" cmake --install build
-	install -Dm644 "$pkgname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 	rm -f "$pkgdir/usr/share/doc/realtek-mic-effects/LICENSE"
 }
