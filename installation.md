@@ -19,11 +19,13 @@ Install the package for your distribution from the release assets, or build it f
 
 ### Arch Linux
 
+The AUR package is named `realfilter`:
+
 ```bash
-sudo pacman -U realtek-mic-effects-git-<version>-x86_64.pkg.tar.zst
+sudo pacman -U realfilter-<version>-x86_64.pkg.tar.zst
 ```
 
-The package is a VCS snapshot built from the release commit. Do not install the optional `-debug` package unless you need debugging symbols.
+Do not install the optional `-debug` package unless you need debugging symbols.
 
 ### Debian and Ubuntu
 

@@ -75,7 +75,7 @@ See [installation.md](installation.md) for installing release packages and activ
 
 ### Distribution package
 
-Install the `realtek-mic-effects` package for your distribution. It installs the SPA plugin, LV2 bundle, `rmic-process`, the `realtek-mic-sidetone` command, the systemd user unit (disabled by default), and an example config at `/usr/share/realtek-mic-effects/60-realtek-mic-effects.conf`. On Alpine, the package omits the sidetone command and systemd user unit because Alpine uses OpenRC. On NixOS, enable `services.realtek-mic-effects` as described in [`packaging/README.md`](packaging/README.md).
+Install the package for your distribution (`realfilter` on the AUR; `realtek-mic-effects` for the other recipes). It installs the SPA plugin, LV2 bundle, `rmic-process`, the `realtek-mic-sidetone` command, the systemd user unit (disabled by default), and an example config at `/usr/share/realtek-mic-effects/60-realtek-mic-effects.conf`. On Alpine, the package omits the sidetone command and systemd user unit because Alpine uses OpenRC. On NixOS, enable `services.realtek-mic-effects` as described in [`packaging/README.md`](packaging/README.md).
 
 The package does not activate the effects or overwrite your user config. Copy the example to your user PipeWire directory when you want to enable it:
 

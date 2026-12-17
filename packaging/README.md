@@ -12,9 +12,7 @@ The recipes use it in `debian/control`, `debian/changelog`, the Arch and Alpine 
 
 ## Included recipes
 
-- **Arch:** `packaging/arch/PKGBUILD` is a VCS package named `realtek-mic-effects-git`.
-  It tracks `git+https://github.com/gotenksIN/realfilter.git`.
-  Its `pkgver()` runs `git describe --long --tags` and falls back to the commit count and short hash.
+- **Arch:** `packaging/arch/PKGBUILD` builds the `realfilter` package from the tagged source archive for the AUR.
 - **Debian and Ubuntu:** The shared top-level `debian/` tree targets Debian unstable/testing.
   Ubuntu uses the same tree.
   Read `packaging/ubuntu/README.md` before building for an Ubuntu series.
@@ -95,9 +93,8 @@ CMake installs:
   Commit all source, license, configuration, and install changes, push `main`, and push tag `v0.1.0`.
   GitHub then serves the tag archive as `realfilter-0.1.0.tar.gz`.
   Tagged recipes need that tag before they build.
-- **Arch:** The PKGBUILD is a VCS `-git` package, so `makepkg` needs the changes committed and pushed.
-  It uses `sha256sums=('SKIP')` and recalculates `pkgver` from the fetched git checkout.
-  The checked-in `pkgver=r8.e4bf8bc` is only a starting value.
+- **Arch:** The `realfilter` PKGBUILD downloads the `v0.1.0` tag archive and checks its SHA-256 checksum.
+  Update `pkgver` and `sha256sums` from the real tag archive for each release, and regenerate `.SRCINFO` before pushing to the AUR.
 - **Fedora:** `Source0` points to `https://github.com/gotenksIN/realfilter/archive/v%{version}/realfilter-%{version}.tar.gz`.
   Tag `v0.1.0` must exist so GitHub serves its `realfilter-0.1.0.tar.gz` archive.
 - **Alpine:** `source` points to `https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.gz`.
@@ -150,7 +147,7 @@ RHEL 10 status is unconfirmed; recheck LLVM 23 and PipeWire 1.6 availability bef
 Run these commands in a Linux x86_64 environment after you meet the tag and release prerequisites.
 
 - **Arch:** In `packaging/arch`, run `makepkg -si`.
-  Check the package with `namcap realtek-mic-effects-git-*.pkg.tar.zst`.
+  Check the package with `namcap realfilter-*.pkg.tar.zst`.
 - **Debian and Ubuntu:** Prepare a source tree containing `debian/`.
   Run `dpkg-buildpackage -us -uc -b`, then `lintian ../realtek-mic-effects_*.changes`.
   On Ubuntu 26.04, add apt.llvm.org `llvm-toolchain-resolute-23` to the builder first.
@@ -180,7 +177,7 @@ PipeWire plugin load, LV2 plugin load, and runtime audio tests still need a real
    Move `debian/changelog` from snapshot `0.1.0~git20261216-1` to the release version as appropriate, and add `debian/watch` if wanted.
    Run `abuild checksum` for Alpine.
    Copy the Gentoo package into a local overlay and run `pkgdev manifest` or `ebuild realtek-mic-effects-0.1.0.ebuild manifest`.
-   Confirm Arch `pkgver()` from the pushed repository, and refresh the checked-in `pkgver` if desired.
+   Update the Arch `pkgver` and `sha256sums` from the release archive, and regenerate `.SRCINFO` before pushing to the AUR.
 3. Build every recipe in a clean Linux x86_64 environment: Arch container, Debian/Ubuntu sbuild or pbuilder, Fedora 45 `mock`/COPR, Alpine edge chroot/container, NixOS x86_64-linux builder, or Gentoo `~amd64` environment.
    Resolve build failures before release.
 4. Run the upstream verification commands from `AGENTS.md` on Linux instead of adding a test suite.
