@@ -127,6 +127,7 @@ systemctl --user daemon-reload
 
    ```
    capture.props = {
+       node.name = "realfilter_capture"
        node.passive = true
        target.object = "<source_name>"   # see: pactl list short sources
    }
@@ -137,6 +138,30 @@ systemctl --user daemon-reload
 Edit `aec.args` in `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf` and restart PipeWire.
 Use `realfilter.gain_db` (`-24.0` to `+30.0 dB`, default `0.0`) in `aec.args` for fine digital makeup gain after DSP.
 The example config also exposes switches for the high-pass filter, echo cancellation, delay estimation, noise suppression, and their floors.
+
+#### Change settings without restarting
+
+Five settings apply immediately while PipeWire runs:
+
+| Key | Values |
+| --- | --- |
+| `realfilter.hpf` | `true` or `false` |
+| `realfilter.aec` | `true` or `false` |
+| `realfilter.ns` | `true` or `false` |
+| `realfilter.ns_floor_db` | `-48.0` to `0.0` |
+| `realfilter.gain_db` | `-24.0` to `+30.0` |
+
+Set them on the `realfilter_source` node with `pw-cli`:
+
+```bash
+pw-cli set-param realfilter_source Props '{ params = [ "realfilter.ns" false "realfilter.gain_db" 6.0 ] }'
+```
+
+PipeWire's echo-cancel module reports the current values on its capture node, `realfilter_capture`, not on `realfilter_source`.
+Run `pw-dump realfilter_capture` and look under `Props` for the values and under `PropInfo` for their ranges.
+The plugin ignores and logs a value outside its range.
+Changes made this way last until PipeWire restarts, so also write them to `aec.args` to keep them.
+`realfilter.hpf_hz`, `realfilter.delay_est`, `realfilter.echo_tail_ms`, and `realfilter.echo_floor_db` size buffers and filters at startup, so they still need a PipeWire restart.
 
 ### Offline WAV options
 

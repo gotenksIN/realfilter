@@ -52,6 +52,7 @@ systemctl --user restart pipewire pipewire-pulse
 
 The main settings live in `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf`.
 Edit `aec.args`, then restart PipeWire.
+You can also change gain, the noise-suppression floor, and the on/off switches while PipeWire runs; see [Change settings without restarting](ARCHITECTURE.md#change-settings-without-restarting).
 
 The most common settings are `realfilter.gain_db` (output gain, `-24.0` to `+30.0 dB`) and `realfilter.ns_floor_db` (noise-suppression floor).
 For microphone boost, multi-microphone pinning, and every effect option, see [Runtime configuration](ARCHITECTURE.md#runtime-configuration).

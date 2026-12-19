@@ -77,6 +77,7 @@ in
                 "realfilter.gain_db" = 0.0;
               };
               "capture.props" = {
+                "node.name" = "realfilter_capture";
                 "node.passive" = true;
               };
               "source.props" = {
