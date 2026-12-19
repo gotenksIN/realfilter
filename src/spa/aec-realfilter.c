@@ -6,10 +6,15 @@
 #include "rfdsp.h"
 
 #include <errno.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <spa/interfaces/audio/aec.h>
+#include <spa/param/props.h>
+#include <spa/pod/builder.h>
+#include <spa/pod/iter.h>
+#include <spa/pod/parser.h>
 #include <spa/support/log.h>
 #include <spa/support/plugin.h>
 #include <spa/utils/dict.h>
@@ -22,6 +27,35 @@ SPA_LOG_TOPIC_DEFINE_STATIC(log_topic, "spa.aec.realfilter");
 
 #define MAX_SCRATCH_FRAMES 16384u
 
+/*
+ * Settings that rf_pipeline_set_params can change while audio runs.
+ * Bool settings are stored as 0.0f or 1.0f.
+ */
+enum live_param {
+    LIVE_HPF,
+    LIVE_AEC,
+    LIVE_NS,
+    LIVE_NS_FLOOR_DB,
+    LIVE_GAIN_DB,
+    LIVE_COUNT,
+};
+
+struct live_param_info {
+    const char *key;
+    const char *description;
+    bool is_bool;
+    float min;
+    float max;
+};
+
+static const struct live_param_info live_params[LIVE_COUNT] = {
+    [LIVE_HPF] = { "realfilter.hpf", "High-pass filter", true, 0.0f, 1.0f },
+    [LIVE_AEC] = { "realfilter.aec", "Echo cancellation", true, 0.0f, 1.0f },
+    [LIVE_NS] = { "realfilter.ns", "Noise suppression", true, 0.0f, 1.0f },
+    [LIVE_NS_FLOOR_DB] = { "realfilter.ns_floor_db", "Noise suppression floor (dB)", false, -48.0f, 0.0f },
+    [LIVE_GAIN_DB] = { "realfilter.gain_db", "Output gain (dB)", false, -24.0f, 30.0f },
+};
+
 struct impl {
     struct spa_handle handle;
     struct spa_audio_aec aec;
@@ -32,6 +66,14 @@ struct impl {
     rf_config_t cfg;
     rf_pipeline_t *pipe;
 
+    /*
+     * The main thread writes live values, then sets live_dirty with release
+     * order. impl_run takes the flag with acquire order before it reads them,
+     * so the pipeline is only touched on the audio thread.
+     */
+    _Atomic float live[LIVE_COUNT];
+    atomic_bool live_dirty;
+
     uint32_t rec_channels;
     uint32_t play_channels;
     uint32_t out_channels;
@@ -40,33 +82,11 @@ struct impl {
     float mono_out_scratch[MAX_SCRATCH_FRAMES];
 };
 
-static void parse_props(struct impl *impl, const struct spa_dict *args, bool runtime_only) {
+static void parse_init_props(struct impl *impl, const struct spa_dict *args) {
     if (!args) return;
 
     const char *v;
     float val = 0.0f;
-    if ((v = spa_dict_lookup(args, "realfilter.hpf")) != nullptr) {
-        impl->cfg.enable_hpf = spa_atob(v);
-    }
-    if ((v = spa_dict_lookup(args, "realfilter.aec")) != nullptr) {
-        impl->cfg.enable_aec = spa_atob(v);
-    }
-    if ((v = spa_dict_lookup(args, "realfilter.ns")) != nullptr) {
-        impl->cfg.enable_ns = spa_atob(v);
-    }
-    if ((v = spa_dict_lookup(args, "realfilter.ns_floor_db")) != nullptr) {
-        if (spa_atof(v, &val) && val >= -48.0f && val <= 0.0f) {
-            impl->cfg.ns_floor_db = val;
-        }
-    }
-    if ((v = spa_dict_lookup(args, "realfilter.gain_db")) != nullptr) {
-        if (spa_atof(v, &val) && val >= -24.0f && val <= 30.0f) {
-            impl->cfg.output_gain_db = val;
-        }
-    }
-
-    if (runtime_only) return;
-
     if ((v = spa_dict_lookup(args, "realfilter.hpf_hz")) != nullptr) {
         if (spa_atof(v, &val) && val >= 20.0f && val <= 400.0f) {
             impl->cfg.hpf_cutoff_hz = val;
@@ -85,6 +105,104 @@ static void parse_props(struct impl *impl, const struct spa_dict *args, bool run
             impl->cfg.echo_floor_db = val;
         }
     }
+}
+
+static float live_get(struct impl *impl, enum live_param p) {
+    return atomic_load_explicit(&impl->live[p], memory_order_relaxed);
+}
+
+static void live_set(struct impl *impl, enum live_param p, float value) {
+    atomic_store_explicit(&impl->live[p], value, memory_order_relaxed);
+}
+
+static void live_publish(struct impl *impl) {
+    atomic_store_explicit(&impl->live_dirty, true, memory_order_release);
+}
+
+static int live_find(const char *key) {
+    for (int p = 0; p < LIVE_COUNT; ++p) {
+        if (spa_streq(key, live_params[p].key)) return p;
+    }
+    return -1;
+}
+
+static bool live_accept(enum live_param p, double value, float *out) {
+    const struct live_param_info *info = &live_params[p];
+    if (info->is_bool) {
+        *out = value != 0.0 ? 1.0f : 0.0f;
+        return true;
+    }
+    if (!(value >= info->min && value <= info->max)) return false;
+    *out = (float)value;
+    return true;
+}
+
+static bool live_parse_string(enum live_param p, const char *str, float *out) {
+    if (live_params[p].is_bool) {
+        *out = spa_atob(str) ? 1.0f : 0.0f;
+        return true;
+    }
+    float val = 0.0f;
+    return spa_atof(str, &val) && live_accept(p, val, out);
+}
+
+static bool live_parse_pod(enum live_param p, const struct spa_pod *pod, float *out) {
+    bool b;
+    int32_t i;
+    int64_t l;
+    float f;
+    double d;
+    char str[64];
+
+    if (spa_pod_get_bool(pod, &b) >= 0) {
+        return live_params[p].is_bool && live_accept(p, b ? 1.0 : 0.0, out);
+    }
+    if (spa_pod_get_int(pod, &i) >= 0) return live_accept(p, i, out);
+    if (spa_pod_get_long(pod, &l) >= 0) return live_accept(p, (double)l, out);
+    if (spa_pod_get_float(pod, &f) >= 0) return live_accept(p, f, out);
+    if (spa_pod_get_double(pod, &d) >= 0) return live_accept(p, d, out);
+    if (spa_pod_copy_string(pod, sizeof(str), str) >= 0) return live_parse_string(p, str, out);
+    return false;
+}
+
+static void live_from_cfg(struct impl *impl) {
+    live_set(impl, LIVE_HPF, impl->cfg.enable_hpf ? 1.0f : 0.0f);
+    live_set(impl, LIVE_AEC, impl->cfg.enable_aec ? 1.0f : 0.0f);
+    live_set(impl, LIVE_NS, impl->cfg.enable_ns ? 1.0f : 0.0f);
+    live_set(impl, LIVE_NS_FLOOR_DB, impl->cfg.ns_floor_db);
+    live_set(impl, LIVE_GAIN_DB, impl->cfg.output_gain_db);
+}
+
+static void cfg_from_live(struct impl *impl) {
+    impl->cfg.enable_hpf = live_get(impl, LIVE_HPF) != 0.0f;
+    impl->cfg.enable_aec = live_get(impl, LIVE_AEC) != 0.0f;
+    impl->cfg.enable_ns = live_get(impl, LIVE_NS) != 0.0f;
+    impl->cfg.ns_floor_db = live_get(impl, LIVE_NS_FLOOR_DB);
+    impl->cfg.output_gain_db = live_get(impl, LIVE_GAIN_DB);
+}
+
+static bool live_set_from_dict(struct impl *impl, const struct spa_dict *args) {
+    if (!args) return false;
+    bool changed = false;
+    for (int p = 0; p < LIVE_COUNT; ++p) {
+        const char *v = spa_dict_lookup(args, live_params[p].key);
+        float val;
+        if (v && live_parse_string(p, v, &val)) {
+            live_set(impl, p, val);
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+static void live_apply_pending(struct impl *impl) {
+    if (!atomic_exchange_explicit(&impl->live_dirty, false, memory_order_acquire)) return;
+    rf_pipeline_set_params(impl->pipe,
+                           live_get(impl, LIVE_HPF) != 0.0f,
+                           live_get(impl, LIVE_AEC) != 0.0f,
+                           live_get(impl, LIVE_NS) != 0.0f,
+                           live_get(impl, LIVE_NS_FLOOR_DB),
+                           live_get(impl, LIVE_GAIN_DB));
 }
 
 static int impl_add_listener(void *object,
@@ -109,7 +227,11 @@ static int impl_init2(void *object,
     struct impl *impl = object;
 
     rf_config_default(&impl->cfg);
-    parse_props(impl, args, false);
+    parse_init_props(impl, args);
+    live_from_cfg(impl);
+    live_set_from_dict(impl, args);
+    cfg_from_live(impl);
+    atomic_store_explicit(&impl->live_dirty, false, memory_order_relaxed);
 
     const uint32_t rate = (rec_info && rec_info->rate > 0) ? rec_info->rate
                         : (play_info && play_info->rate > 0) ? play_info->rate
@@ -154,6 +276,7 @@ static int impl_run(void *object,
     if (!impl->pipe || !rec || !out || n_samples == 0) {
         return 0;
     }
+    live_apply_pending(impl);
 
     uint32_t offset = 0;
     while (offset < n_samples) {
@@ -213,15 +336,80 @@ static int impl_run(void *object,
 
 static int impl_set_props(void *object, const struct spa_dict *args) {
     struct impl *impl = object;
-    parse_props(impl, args, true);
-    if (impl->pipe) {
-        rf_pipeline_set_params(impl->pipe,
-                                 impl->cfg.enable_hpf,
-                                 impl->cfg.enable_aec,
-                                 impl->cfg.enable_ns,
-                                 impl->cfg.ns_floor_db,
-                                 impl->cfg.output_gain_db);
+    if (live_set_from_dict(impl, args)) live_publish(impl);
+    return 0;
+}
+
+static int impl_enum_props(void *object, int index, struct spa_pod_builder *builder) {
+    struct impl *impl = object;
+    if (!builder) return LIVE_COUNT;
+    if (index < 0 || index >= LIVE_COUNT) return 0;
+
+    const struct live_param_info *info = &live_params[index];
+    const float cur = live_get(impl, index);
+    struct spa_pod_frame f;
+    spa_pod_builder_push_object(builder, &f, SPA_TYPE_OBJECT_PropInfo, SPA_PARAM_PropInfo);
+    spa_pod_builder_add(builder,
+                        SPA_PROP_INFO_name, SPA_POD_String(info->key),
+                        SPA_PROP_INFO_description, SPA_POD_String(info->description),
+                        SPA_PROP_INFO_params, SPA_POD_Bool(true),
+                        0);
+    if (info->is_bool) {
+        spa_pod_builder_add(builder, SPA_PROP_INFO_type, SPA_POD_CHOICE_Bool(cur != 0.0f), 0);
+    } else {
+        spa_pod_builder_add(builder,
+                            SPA_PROP_INFO_type, SPA_POD_CHOICE_RANGE_Float(cur, info->min, info->max),
+                            0);
     }
+    spa_pod_builder_pop(builder, &f);
+    return 1;
+}
+
+static int impl_get_params(void *object, struct spa_pod_builder *builder) {
+    struct impl *impl = object;
+    if (!builder) return LIVE_COUNT;
+
+    for (int p = 0; p < LIVE_COUNT; ++p) {
+        spa_pod_builder_string(builder, live_params[p].key);
+        if (live_params[p].is_bool) {
+            spa_pod_builder_bool(builder, live_get(impl, p) != 0.0f);
+        } else {
+            spa_pod_builder_float(builder, live_get(impl, p));
+        }
+    }
+    return LIVE_COUNT;
+}
+
+/*
+ * module-echo-cancel passes a Struct of key/value pairs, including its own
+ * keys such as debug.aec.wav-path, which are skipped here.
+ */
+static int impl_set_params(void *object, const struct spa_pod *args) {
+    struct impl *impl = object;
+    struct spa_pod_parser prs;
+    struct spa_pod_frame f;
+
+    spa_pod_parser_pod(&prs, args);
+    if (spa_pod_parser_push_struct(&prs, &f) < 0) return -EINVAL;
+
+    bool changed = false;
+    for (;;) {
+        const char *name;
+        struct spa_pod *pod;
+        if (spa_pod_parser_get_string(&prs, &name) < 0) break;
+        if (spa_pod_parser_get_pod(&prs, &pod) < 0) break;
+
+        const int p = live_find(name);
+        if (p < 0) continue;
+        float val;
+        if (live_parse_pod(p, pod, &val)) {
+            live_set(impl, p, val);
+            changed = true;
+        } else {
+            spa_log_warn(impl->log, "ignoring invalid value for %s", name);
+        }
+    }
+    if (changed) live_publish(impl);
     return 0;
 }
 
@@ -248,6 +436,9 @@ static const struct spa_audio_aec_methods impl_aec_methods = {
     .set_props = impl_set_props,
     .activate = impl_activate,
     .deactivate = impl_deactivate,
+    .enum_props = impl_enum_props,
+    .get_params = impl_get_params,
+    .set_params = impl_set_params,
     .init2 = impl_init2,
 };
 
@@ -298,6 +489,7 @@ static int impl_factory_init(const struct spa_handle_factory *factory,
     spa_hook_list_init(&impl->hooks);
 
     rf_config_default(&impl->cfg);
+    live_from_cfg(impl);
 
     impl->aec.iface = SPA_INTERFACE_INIT(
         SPA_TYPE_INTERFACE_AUDIO_AEC,
