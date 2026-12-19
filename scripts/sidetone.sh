@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Toggle permanent live monitoring (sidetone) of the Realtek Mic Effects source.
+# Toggle permanent live monitoring (sidetone) of the RealFilter source.
 set -euo pipefail
 
-UNIT="realtek-mic-sidetone.service"
+UNIT="realfilter-sidetone.service"
 CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
-ENV_DIR="${CONFIG_HOME}/realtek-mic-effects"
+ENV_DIR="${CONFIG_HOME}/realfilter"
 USER_ENV_FILE="${ENV_DIR}/sidetone.env"
 SINK_ENV_FILE="${ENV_DIR}/sidetone-sink.env"
 
@@ -123,7 +123,7 @@ if ! systemctl --user show-environment >/dev/null 2>&1; then
 fi
 
 if ! systemctl --user cat "${UNIT}" >/dev/null 2>&1; then
-    echo "${UNIT} is not installed. Install the realtek-mic-effects package, or run scripts/install.sh from a source checkout." >&2
+    echo "${UNIT} is not installed. Install the realfilter package, or run scripts/install.sh from a source checkout." >&2
     exit 1
 fi
 

@@ -13,14 +13,14 @@ override_dh_auto_configure:
 		-DCMAKE_AR=llvm-ar-23 \
 		-DCMAKE_RANLIB=llvm-ranlib-23 \
 		-DCMAKE_LINKER_TYPE=LLD \
-		-DRMIC_NATIVE_ARCH=OFF \
-		-DRMIC_SPA_PLUGIN_DIR=/usr/lib/$(DEB_HOST_MULTIARCH)/spa-0.2/aec \
-		-DRMIC_LV2_DIR=/usr/lib/lv2 \
-		-DRMIC_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user
+		-DRF_NATIVE_ARCH=OFF \
+		-DRF_SPA_PLUGIN_DIR=/usr/lib/$(DEB_HOST_MULTIARCH)/spa-0.2/aec \
+		-DRF_LV2_DIR=/usr/lib/lv2 \
+		-DRF_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user
 
 override_dh_auto_install:
-	dh_auto_install --destdir=debian/realtek-mic-effects
-	rm -f debian/realtek-mic-effects/usr/share/doc/realtek-mic-effects/LICENSE
+	dh_auto_install --destdir=debian/realfilter
+	rm -f debian/realfilter/usr/share/doc/realfilter/LICENSE
 
 override_dh_auto_test:
 	@:

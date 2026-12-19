@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <span>
 
-namespace rmic {
+namespace rf {
 
 class BiquadHpf {
 public:
@@ -24,4 +24,4 @@ private:
     bool initialized_ = false;
 };
 
-} // namespace rmic
+} // namespace rf

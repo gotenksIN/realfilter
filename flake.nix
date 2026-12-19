@@ -1,5 +1,5 @@
 {
-  description = "Realtek microphone effects for PipeWire";
+  description = "RealFilter microphone effects for PipeWire";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -19,12 +19,12 @@
         in
         {
           default = package;
-          realtek-mic-effects = package;
+          realfilter = package;
         }
       );
 
       overlays.default = final: prev: {
-        realtek-mic-effects = final.callPackage ./packaging/nix/package.nix {
+        realfilter = final.callPackage ./packaging/nix/package.nix {
           src = self;
         };
       };

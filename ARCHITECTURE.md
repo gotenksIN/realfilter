@@ -6,23 +6,23 @@ For repository rules, read [AGENTS.md](AGENTS.md).
 
 ## Components
 
-- **PipeWire SPA plugin** (`libspa-aec-realtek.so`): 100 Hz high-pass filter, GCC-PHAT delay estimator, two-path PBFDAF echo canceller (AEC), and Bark-band OM-LSA noise/residual-echo suppressor.
-- **LV2 plugin** (`rmic_ns.lv2`): standalone OM-LSA noise suppressor with a switchable 100 Hz high-pass filter, without AEC.
-- **Offline WAV CLI** (`rmic-process`): processes WAV files through the same DSP pipeline.
-- **Sidetone service** (`realtek-mic-sidetone.service` + `scripts/sidetone.sh`): toggleable live mic monitoring, equivalent to Windows **Listen to this device**.
+- **PipeWire SPA plugin** (`libspa-aec-realfilter.so`): 100 Hz high-pass filter, GCC-PHAT delay estimator, two-path PBFDAF echo canceller (AEC), and Bark-band OM-LSA noise/residual-echo suppressor.
+- **LV2 plugin** (`realfilter_ns.lv2`): standalone OM-LSA noise suppressor with a switchable 100 Hz high-pass filter, without AEC.
+- **Offline WAV CLI** (`realfilter-process`): processes WAV files through the same DSP pipeline.
+- **Sidetone service** (`realfilter-sidetone.service` + `scripts/sidetone.sh`): toggleable live mic monitoring, equivalent to Windows **Listen to this device**.
 
 ## Installed layout
 
 CMake installs:
 
 - The SPA plugin to the `libspa-0.2` pkg-config `plugindir` under `aec/`.
-  Override this with `-DRMIC_SPA_PLUGIN_DIR=<dir>`.
-- The LV2 bundle to `${CMAKE_INSTALL_LIBDIR}/lv2/rmic_ns.lv2`.
-  Override this with `-DRMIC_LV2_DIR=<dir>`.
-- `rmic-process` and `realtek-mic-sidetone` (installed from `scripts/sidetone.sh`) to the binary directory.
+  Override this with `-DRF_SPA_PLUGIN_DIR=<dir>`.
+- The LV2 bundle to `${CMAKE_INSTALL_LIBDIR}/lv2/realfilter_ns.lv2`.
+  Override this with `-DRF_LV2_DIR=<dir>`.
+- `realfilter-process` and `realfilter-sidetone` (installed from `scripts/sidetone.sh`) to the binary directory.
 - The systemd user unit to `lib/systemd/user`.
-  Override this with `-DRMIC_SYSTEMD_USER_UNIT_DIR=<dir>`.
-- The example PipeWire config to `${CMAKE_INSTALL_DATADIR}/realtek-mic-effects`.
+  Override this with `-DRF_SYSTEMD_USER_UNIT_DIR=<dir>`.
+- The example PipeWire config to `${CMAKE_INSTALL_DATADIR}/realfilter`.
 - `README.md` and `LICENSE` to the documentation directory.
 
 Packages leave the effects and the sidetone unit inactive.
@@ -62,14 +62,14 @@ cmake --build --preset release -j"$(nproc)"
 ```
 
 The `release` preset builds into `build/` using Clang 23, LLD 23, ThinLTO, CFI/CET hardening, and `-march=native`.
-To build portable binaries for other x86-64 CPUs, pass `-DRMIC_NATIVE_ARCH=OFF` when configuring.
+To build portable binaries for other x86-64 CPUs, pass `-DRF_NATIVE_ARCH=OFF` when configuring.
 If `build/` was configured with a different toolchain, pass `--fresh` to `cmake`.
 
 Outputs:
 
-- `build/libspa-aec-realtek.so` — PipeWire `audio.aec` plugin
-- `build/rmic_ns.lv2/` — LV2 plugin bundle
-- `build/rmic-process` — offline WAV processor
+- `build/libspa-aec-realfilter.so` — PipeWire `audio.aec` plugin
+- `build/realfilter_ns.lv2/` — LV2 plugin bundle
+- `build/realfilter-process` — offline WAV processor
 
 ## Source installation
 
@@ -79,7 +79,7 @@ Run the install script to build and install the LV2 bundle, PipeWire drop-in, si
 ./scripts/install.sh
 ```
 
-The script installs user files into `~/.lv2/`, `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/`, and `${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/` (preserving an existing `60-realtek-mic-effects.conf` if you modified it).
+The script installs user files into `~/.lv2/`, `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/`, and `${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/` (preserving an existing `60-realfilter.conf` if you modified it).
 If your system SPA plugin directory requires root, run the `sudo install` command the script prints.
 
 <details>
@@ -87,13 +87,13 @@ If your system SPA plugin directory requires root, run the `sudo install` comman
 
 ```bash
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-sudo install -Dm755 build/libspa-aec-realtek.so \
-    "$(pkg-config --variable=plugindir libspa-0.2)/aec/libspa-aec-realtek.so"
-install -Dm644 config/60-realtek-mic-effects.conf \
-    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
-mkdir -p ~/.lv2 && rm -rf ~/.lv2/rmic_ns.lv2 && cp -r build/rmic_ns.lv2 ~/.lv2/
-install -Dm644 config/realtek-mic-sidetone.service \
-    "${CONFIG_HOME}/systemd/user/realtek-mic-sidetone.service"
+sudo install -Dm755 build/libspa-aec-realfilter.so \
+    "$(pkg-config --variable=plugindir libspa-0.2)/aec/libspa-aec-realfilter.so"
+install -Dm644 config/60-realfilter.conf \
+    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
+mkdir -p ~/.lv2 && rm -rf ~/.lv2/realfilter_ns.lv2 && cp -r build/realfilter_ns.lv2 ~/.lv2/
+install -Dm644 config/realfilter-sidetone.service \
+    "${CONFIG_HOME}/systemd/user/realfilter-sidetone.service"
 systemctl --user daemon-reload
 ```
 
@@ -103,7 +103,7 @@ systemctl --user daemon-reload
 
 ### Microphone boost (0–30 dB)
 
-1. Select **Realtek Mic Effects (AEC + NS)** as your input device in desktop sound settings or your app.
+1. Select **RealFilter (AEC + NS)** as your input device in desktop sound settings or your app.
 2. Configure hardware rear microphone boost (`ALC892` **Rear Mic Boost** steps from `0` to `+30 dB` in `10 dB` increments; `+10 dB` matches the Realtek Audio Console default):
    1. Find your card number with `arecord -l`.
    2. Set the boost interactively or from the command line:
@@ -123,7 +123,7 @@ systemctl --user daemon-reload
    PipeWire maps `100%` on the hardware mic slider to maximum ALSA gain, stacking `Capture` (`+30 dB`) on top of **Rear Mic Boost** (`+30 dB`) for `+60 dB` total and clipping the input.
    Lower the hardware mic slider in sound settings (or run `pactl set-source-volume <source> 40%`) before fine-tuning `Rear Mic Boost` and `Capture` in `alsamixer`; WirePlumber restores the PipeWire slider value on restart, which otherwise resets raw `amixer` changes back to `100%`.
 
-3. If your system has multiple microphones (such as a webcam mic), pin the hardware mic in `capture.props` inside `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf` and restart PipeWire:
+3. If your system has multiple microphones (such as a webcam mic), pin the hardware mic in `capture.props` inside `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf` and restart PipeWire:
 
    ```
    capture.props = {
@@ -134,16 +134,16 @@ systemctl --user daemon-reload
 
 ### Effect settings
 
-Edit `aec.args` in `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf` and restart PipeWire.
-Use `realtek.gain_db` (`-24.0` to `+30.0 dB`, default `0.0`) in `aec.args` for fine digital makeup gain after DSP.
+Edit `aec.args` in `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf` and restart PipeWire.
+Use `realfilter.gain_db` (`-24.0` to `+30.0 dB`, default `0.0`) in `aec.args` for fine digital makeup gain after DSP.
 The example config also exposes switches for the high-pass filter, echo cancellation, delay estimation, noise suppression, and their floors.
 
 ### Offline WAV options
 
-Use `rmic-process` after a package install, or `./build/rmic-process` from a source build:
+Use `realfilter-process` after a package install, or `./build/realfilter-process` from a source build:
 
 ```bash
-rmic-process --mic raw_mic.wav --ref speaker_loopback.wav --out clean_mic.wav
+realfilter-process --mic raw_mic.wav --ref speaker_loopback.wav --out clean_mic.wav
 ```
 
 Omit `--ref` to run without echo cancellation.
@@ -158,51 +158,51 @@ Omit `--ref` to run without echo cancellation.
 
 ### Sidetone details
 
-`realtek-mic-sidetone` (from a package install) or `scripts/sidetone.sh` (from a source checkout) manages the `realtek-mic-sidetone` systemd user service, persisting across logins.
+`realfilter-sidetone` (from a package install) or `scripts/sidetone.sh` (from a source checkout) manages the `realfilter-sidetone` systemd user service, persisting across logins.
 The packaged unit stays disabled until you turn sidetone on.
-Alpine packages omit the command and unit; use the one-off `pw-loopback -C realtek_mic_effects_source` command there.
+Alpine packages omit the command and unit; use the one-off `pw-loopback -C realfilter_source` command there.
 
 | Command | Effect |
 | --- | --- |
-| `realtek-mic-sidetone on` | Start sidetone now and at login |
-| `realtek-mic-sidetone off` | Stop sidetone and disable it at login |
-| `realtek-mic-sidetone toggle` | Switch between on and off |
-| `realtek-mic-sidetone status` | Show current state and pinned sink |
+| `realfilter-sidetone on` | Start sidetone now and at login |
+| `realfilter-sidetone off` | Stop sidetone and disable it at login |
+| `realfilter-sidetone toggle` | Switch between on and off |
+| `realfilter-sidetone status` | Show current state and pinned sink |
 
-Bind `realtek-mic-sidetone toggle` (or `<repo>/scripts/sidetone.sh toggle` for a source checkout) to a desktop keyboard shortcut for one-key toggling.
+Bind `realfilter-sidetone toggle` (or `<repo>/scripts/sidetone.sh toggle` for a source checkout) to a desktop keyboard shortcut for one-key toggling.
 
 To pin sidetone to a specific headphone sink instead of the default output:
 
 ```bash
 pactl list short sinks
-realtek-mic-sidetone --sink <sink_name>
+realfilter-sidetone --sink <sink_name>
 ```
 
-Clear the pin with `realtek-mic-sidetone --sink default`.
+Clear the pin with `realfilter-sidetone --sink default`.
 Both loopback streams disable fallback (`node.dont-fallback=true`, `node.linger=true`), so sidetone waits if the processed source or pinned sink is absent rather than falling back to the raw mic or speakers.
-For extra `pw-loopback` flags (such as `SIDETONE_ARGS="-l 20"`), create `${XDG_CONFIG_HOME:-$HOME/.config}/realtek-mic-effects/sidetone.env`; a sink pinned via `--sink` is stored separately in `sidetone-sink.env` and overrides `-P` in `SIDETONE_ARGS`.
+For extra `pw-loopback` flags (such as `SIDETONE_ARGS="-l 20"`), create `${XDG_CONFIG_HOME:-$HOME/.config}/realfilter/sidetone.env`; a sink pinned via `--sink` is stored separately in `sidetone-sink.env` and overrides `-P` in `SIDETONE_ARGS`.
 
 #### Sidetone and AEC interaction
 
 The default PipeWire config sets `monitor.mode = true`, feeding the default output monitor into the AEC reference.
-If sidetone also plays to that default output while `realtek.aec = true`, your own voice enters the AEC reference and gets cancelled.
+If sidetone also plays to that default output while `realfilter.aec = true`, your own voice enters the AEC reference and gets cancelled.
 
 Pick one of these setups when using sidetone:
 
-- **Headphones only (simplest):** set `realtek.aec = false` in `aec.args` and restart PipeWire.
+- **Headphones only (simplest):** set `realfilter.aec = false` in `aec.args` and restart PipeWire.
   Headphones do not bleed into the mic, so AEC is unnecessary.
 - **Speakers + headphone sidetone (keep AEC on):**
-  1. In `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf`, set `monitor.mode = false` and add a dedicated reference sink next to `source.props`:
+  1. In `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf`, set `monitor.mode = false` and add a dedicated reference sink next to `source.props`:
 
      ```
      sink.props = {
-         node.name = "realtek_mic_effects_sink"
-         node.description = "Realtek Mic Effects Reference"
+         node.name = "realfilter_sink"
+         node.description = "RealFilter Reference"
      }
      ```
 
-  2. Restart PipeWire and select **Realtek Mic Effects Reference** as your default playback output.
-  3. Pin sidetone to your hardware headphone sink (`realtek-mic-sidetone --sink <sink_name>`) so sidetone bypasses the AEC reference.
+  2. Restart PipeWire and select **RealFilter Reference** as your default playback output.
+  3. Pin sidetone to your hardware headphone sink (`realfilter-sidetone --sink <sink_name>`) so sidetone bypasses the AEC reference.
 
 ## Packaging
 

@@ -1,4 +1,4 @@
-Source: realtek-mic-effects
+Source: realfilter
 Section: sound
 Priority: optional
 Maintainer: Omkar Chandorkar <gotenksIN@aospa.co>
@@ -19,15 +19,15 @@ Build-Depends:
  libspa-0.2-dev,
  lv2-dev
 
-Package: realtek-mic-effects
+Package: realfilter
 Architecture: amd64
 Provides: lv2-plugin
 Depends: ${shlibs:Depends}, ${misc:Depends}, pipewire (>= 1.6)
 Recommends: systemd
 Description: echo cancellation and noise suppression for Realtek microphones
  PipeWire SPA audio.aec plugin and LV2 noise-suppression plugin for
- Realtek microphone arrays. The package also includes the rmic-process
- offline WAV processor, the realtek-mic-sidetone control helper, an example
+ Realtek microphone arrays. The package also includes the realfilter-process
+ offline WAV processor, the realfilter-sidetone control helper, an example
  PipeWire drop-in configuration, and a systemd user unit for live microphone
  monitoring.
  .

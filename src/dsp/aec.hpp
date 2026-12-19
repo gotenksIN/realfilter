@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-namespace rmic {
+namespace rf {
 
 // Two-path (Main + Shadow) Partitioned Block Frequency-Domain Adaptive Filter (PBFDAF)
 // using Overlap-Save at native sample rate (44.1 / 48 kHz).
@@ -99,4 +99,4 @@ private:
     uint32_t shadow_better_count_ = 0;
 };
 
-} // namespace rmic
+} // namespace rf

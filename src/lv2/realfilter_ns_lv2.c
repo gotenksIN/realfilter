@@ -1,10 +1,10 @@
-#include "rmicdsp.h"
+#include "rfdsp.h"
 
 #include <lv2/core/lv2.h>
 #include <math.h>
 #include <stdlib.h>
 
-#define RMIC_NS_URI "urn:realtek-mic-effects:ns"
+#define RF_NS_URI "urn:realfilter:ns"
 
 enum {
     PORT_IN = 0,
@@ -25,18 +25,18 @@ typedef struct {
     const float *gain_db;
     float *latency;
 
-    rmic_pipeline_t *pipe;
-} RmicNsLv2;
+    rf_pipeline_t *pipe;
+} RfNsLv2;
 
 static LV2_Handle instantiate(const LV2_Descriptor *descriptor,
                               double rate,
                               const char *bundle_path,
                               const LV2_Feature *const *features) {
-    RmicNsLv2 *self = (RmicNsLv2 *)calloc(1, sizeof(RmicNsLv2));
+    RfNsLv2 *self = (RfNsLv2 *)calloc(1, sizeof(RfNsLv2));
     if (!self) return nullptr;
 
-    rmic_config_t cfg;
-    rmic_config_default(&cfg);
+    rf_config_t cfg;
+    rf_config_default(&cfg);
     cfg.sample_rate = (isfinite(rate) && rate >= 8000.0 && rate <= 384000.0)
                     ? (uint32_t)lround(rate)
                     : 48000u;
@@ -45,7 +45,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *descriptor,
     cfg.enable_hpf = true;
     cfg.enable_ns = true;
 
-    self->pipe = rmic_pipeline_create(&cfg);
+    self->pipe = rf_pipeline_create(&cfg);
     if (!self->pipe) {
         free(self);
         return nullptr;
@@ -54,7 +54,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *descriptor,
 }
 
 static void connect_port(LV2_Handle instance, uint32_t port, void *data) {
-    RmicNsLv2 *self = (RmicNsLv2 *)instance;
+    RfNsLv2 *self = (RfNsLv2 *)instance;
     switch (port) {
     case PORT_IN: self->in = (const float *)data; break;
     case PORT_OUT: self->out = (float *)data; break;
@@ -68,14 +68,14 @@ static void connect_port(LV2_Handle instance, uint32_t port, void *data) {
 }
 
 static void activate(LV2_Handle instance) {
-    RmicNsLv2 *self = (RmicNsLv2 *)instance;
+    RfNsLv2 *self = (RfNsLv2 *)instance;
     if (self->pipe) {
-        rmic_pipeline_reset(self->pipe);
+        rf_pipeline_reset(self->pipe);
     }
 }
 
 static void run(LV2_Handle instance, uint32_t n_samples) {
-    RmicNsLv2 *self = (RmicNsLv2 *)instance;
+    RfNsLv2 *self = (RfNsLv2 *)instance;
     if (!self->pipe) return;
 
     const bool hpf = self->enable_hpf ? (*self->enable_hpf >= 0.5f) : true;
@@ -83,14 +83,14 @@ static void run(LV2_Handle instance, uint32_t n_samples) {
     const float floor_db = self->ns_floor_db ? *self->ns_floor_db : -18.0f;
     const float gain_db = self->gain_db ? *self->gain_db : 0.0f;
 
-    rmic_pipeline_set_params(self->pipe, hpf, false, ns, floor_db, gain_db);
+    rf_pipeline_set_params(self->pipe, hpf, false, ns, floor_db, gain_db);
 
     if (n_samples > 0 && self->in && self->out) {
-        rmic_pipeline_process(self->pipe, self->in, nullptr, self->out, n_samples);
+        rf_pipeline_process(self->pipe, self->in, nullptr, self->out, n_samples);
     }
 
     if (self->latency) {
-        *self->latency = (float)rmic_pipeline_latency_samples(self->pipe);
+        *self->latency = (float)rf_pipeline_latency_samples(self->pipe);
     }
 }
 
@@ -99,9 +99,9 @@ static void deactivate(LV2_Handle instance) {
 }
 
 static void cleanup(LV2_Handle instance) {
-    RmicNsLv2 *self = (RmicNsLv2 *)instance;
+    RfNsLv2 *self = (RfNsLv2 *)instance;
     if (self->pipe) {
-        rmic_pipeline_destroy(self->pipe);
+        rf_pipeline_destroy(self->pipe);
     }
     free(self);
 }
@@ -112,7 +112,7 @@ static const void *extension_data(const char *uri) {
 }
 
 static const LV2_Descriptor descriptor = {
-    RMIC_NS_URI,
+    RF_NS_URI,
     instantiate,
     connect_port,
     activate,

@@ -1,4 +1,4 @@
-#include "rmicdsp.h"
+#include "rfdsp.h"
 
 #include "aec.hpp"
 #include "delay_est.hpp"
@@ -14,7 +14,7 @@
 #include <mutex>
 #include <vector>
 
-namespace rmic {
+namespace rf {
 
 bool ensure_fftw_planner_thread_safe() {
     static std::mutex init_mutex;
@@ -37,20 +37,20 @@ bool ensure_fftw_planner_thread_safe() {
     return true;
 }
 
-} // namespace rmic
+} // namespace rf
 
-struct rmic_pipeline {
-    static constexpr uint32_t kHop = rmic::TwoPathAec::kHop; // 256
+struct rf_pipeline {
+    static constexpr uint32_t kHop = rf::TwoPathAec::kHop; // 256
     static constexpr uint32_t kFifoCap = 32768;
     static_assert((kFifoCap & (kFifoCap - 1)) == 0, "FIFO indexing needs a power of 2");
 
-    rmic_config_t cfg{};
+    rf_config_t cfg{};
 
-    rmic::BiquadHpf rec_hpf;
-    std::array<rmic::BiquadHpf, 2> play_hpf;
-    rmic::BulkDelayEstimator delay_est;
-    rmic::TwoPathAec aec;
-    rmic::OmLsaPostFilter ns;
+    rf::BiquadHpf rec_hpf;
+    std::array<rf::BiquadHpf, 2> play_hpf;
+    rf::BulkDelayEstimator delay_est;
+    rf::TwoPathAec aec;
+    rf::OmLsaPostFilter ns;
 
     // Preallocated input/output circular FIFOs (real-time safe)
     std::vector<float> rec_fifo;
@@ -71,7 +71,7 @@ struct rmic_pipeline {
     std::array<float, kHop> play_mono_hop{};
     std::array<float, kHop> aec_out_hop{};
     std::array<float, kHop> ns_out_hop{};
-    std::array<float, rmic::TwoPathAec::kBins> echo_psd{};
+    std::array<float, rf::TwoPathAec::kBins> echo_psd{};
 
     float output_gain_lin = 1.0f;
 };
@@ -93,7 +93,7 @@ inline float soft_limit(float x) {
 
 extern "C" {
 
-void rmic_config_default(rmic_config_t *cfg) {
+void rf_config_default(rf_config_t *cfg) {
     if (!cfg) return;
     cfg->sample_rate = 48000;
     cfg->ref_channels = 2;
@@ -108,22 +108,22 @@ void rmic_config_default(rmic_config_t *cfg) {
     cfg->output_gain_db = 0.0f;
 }
 
-rmic_pipeline_t *rmic_pipeline_create(const rmic_config_t *cfg) {
+rf_pipeline_t *rf_pipeline_create(const rf_config_t *cfg) {
     try {
-        rmic_config_t local_cfg;
+        rf_config_t local_cfg;
         if (cfg) {
             local_cfg = *cfg;
         } else {
-            rmic_config_default(&local_cfg);
+            rf_config_default(&local_cfg);
         }
         if (local_cfg.sample_rate == 0) local_cfg.sample_rate = 48000;
         local_cfg.ref_channels = std::clamp(local_cfg.ref_channels, 1u, 2u);
-        local_cfg.echo_tail_ms = rmic::clamp_finite(local_cfg.echo_tail_ms, 20.0f, 256.0f, 170.0f);
-        local_cfg.ns_floor_db = rmic::clamp_finite(local_cfg.ns_floor_db, -48.0f, 0.0f, -18.0f);
-        local_cfg.echo_floor_db = rmic::clamp_finite(local_cfg.echo_floor_db, -60.0f, 0.0f, -34.0f);
-        local_cfg.output_gain_db = rmic::clamp_finite(local_cfg.output_gain_db, -24.0f, 30.0f, 0.0f);
+        local_cfg.echo_tail_ms = rf::clamp_finite(local_cfg.echo_tail_ms, 20.0f, 256.0f, 170.0f);
+        local_cfg.ns_floor_db = rf::clamp_finite(local_cfg.ns_floor_db, -48.0f, 0.0f, -18.0f);
+        local_cfg.echo_floor_db = rf::clamp_finite(local_cfg.echo_floor_db, -60.0f, 0.0f, -34.0f);
+        local_cfg.output_gain_db = rf::clamp_finite(local_cfg.output_gain_db, -24.0f, 30.0f, 0.0f);
 
-        auto p = std::make_unique<rmic_pipeline>();
+        auto p = std::make_unique<rf_pipeline>();
         p->cfg = local_cfg;
         p->output_gain_lin = db_to_lin(local_cfg.output_gain_db);
 
@@ -137,23 +137,23 @@ rmic_pipeline_t *rmic_pipeline_create(const rmic_config_t *cfg) {
             return nullptr;
         }
 
-        p->rec_fifo.assign(rmic_pipeline::kFifoCap, 0.0f);
-        p->play_fifo[0].assign(rmic_pipeline::kFifoCap, 0.0f);
-        p->play_fifo[1].assign(rmic_pipeline::kFifoCap, 0.0f);
-        p->out_fifo.assign(rmic_pipeline::kFifoCap, 0.0f);
+        p->rec_fifo.assign(rf_pipeline::kFifoCap, 0.0f);
+        p->play_fifo[0].assign(rf_pipeline::kFifoCap, 0.0f);
+        p->play_fifo[1].assign(rf_pipeline::kFifoCap, 0.0f);
+        p->out_fifo.assign(rf_pipeline::kFifoCap, 0.0f);
 
-        rmic_pipeline_reset(p.get());
+        rf_pipeline_reset(p.get());
         return p.release();
     } catch (...) {
         return nullptr;
     }
 }
 
-void rmic_pipeline_destroy(rmic_pipeline_t *p) {
+void rf_pipeline_destroy(rf_pipeline_t *p) {
     delete p;
 }
 
-void rmic_pipeline_reset(rmic_pipeline_t *p) {
+void rf_pipeline_reset(rf_pipeline_t *p) {
     if (!p) return;
     p->rec_hpf.reset();
     p->play_hpf[0].reset();
@@ -173,11 +173,11 @@ void rmic_pipeline_reset(rmic_pipeline_t *p) {
 
     // Pre-fill output FIFO with 1 hop (256 samples) so arbitrary quantum sizes never underrun
     p->out_read = 0;
-    p->out_write = rmic_pipeline::kHop;
-    p->out_count = rmic_pipeline::kHop;
+    p->out_write = rf_pipeline::kHop;
+    p->out_count = rf_pipeline::kHop;
 }
 
-void rmic_pipeline_set_params(rmic_pipeline_t *p,
+void rf_pipeline_set_params(rf_pipeline_t *p,
                               bool enable_hpf,
                               bool enable_aec,
                               bool enable_ns,
@@ -193,8 +193,8 @@ void rmic_pipeline_set_params(rmic_pipeline_t *p,
         p->ns.reset();
     }
 
-    const float clamped_floor = rmic::clamp_finite(ns_floor_db, -48.0f, 0.0f, -18.0f);
-    const float clamped_gain = rmic::clamp_finite(output_gain_db, -24.0f, 30.0f, 0.0f);
+    const float clamped_floor = rf::clamp_finite(ns_floor_db, -48.0f, 0.0f, -18.0f);
+    const float clamped_gain = rf::clamp_finite(output_gain_db, -24.0f, 30.0f, 0.0f);
     if (clamped_gain != p->cfg.output_gain_db) {
         p->cfg.output_gain_db = clamped_gain;
         p->output_gain_lin = db_to_lin(clamped_gain);
@@ -205,18 +205,18 @@ void rmic_pipeline_set_params(rmic_pipeline_t *p,
     }
 }
 
-uint32_t rmic_pipeline_latency_samples(const rmic_pipeline_t *p) {
+uint32_t rf_pipeline_latency_samples(const rf_pipeline_t *p) {
     if (!p) return 0;
     // 256 samples FIFO alignment + 256 samples STFT overlap-add when NS is enabled
-    return p->cfg.enable_ns ? (rmic_pipeline::kHop * 2) : rmic_pipeline::kHop;
+    return p->cfg.enable_ns ? (rf_pipeline::kHop * 2) : rf_pipeline::kHop;
 }
 
-int32_t rmic_pipeline_delay_samples(const rmic_pipeline_t *p) {
+int32_t rf_pipeline_delay_samples(const rf_pipeline_t *p) {
     if (!p) return 0;
     return p->delay_est.delay_samples();
 }
 
-void rmic_pipeline_process(rmic_pipeline_t *p,
+void rf_pipeline_process(rf_pipeline_t *p,
                            const float *rec,
                            const float *const *play,
                            float *out,
@@ -229,12 +229,12 @@ void rmic_pipeline_process(rmic_pipeline_t *p,
     uint32_t offset = 0;
     while (offset < n_samples) {
         const uint32_t used = p->in_count + p->out_count;
-        const uint32_t space = used < rmic_pipeline::kFifoCap ? (rmic_pipeline::kFifoCap - used) : 1u;
+        const uint32_t space = used < rf_pipeline::kFifoCap ? (rf_pipeline::kFifoCap - used) : 1u;
         const uint32_t chunk = std::min(n_samples - offset, space);
 
         // 1. Push sanitized capture & reference into input FIFOs
         for (uint32_t i = 0; i < chunk; ++i) {
-            const uint32_t w = (p->in_write + i) & (rmic_pipeline::kFifoCap - 1);
+            const uint32_t w = (p->in_write + i) & (rf_pipeline::kFifoCap - 1);
             const float rec_s = rec[offset + i];
             p->rec_fifo[w] = std::isfinite(rec_s) ? rec_s : 0.0f;
             for (uint32_t ch = 0; ch < n_ref; ++ch) {
@@ -242,13 +242,13 @@ void rmic_pipeline_process(rmic_pipeline_t *p,
                 p->play_fifo[ch][w] = std::isfinite(play_s) ? play_s : 0.0f;
             }
         }
-        p->in_write = (p->in_write + chunk) & (rmic_pipeline::kFifoCap - 1);
+        p->in_write = (p->in_write + chunk) & (rf_pipeline::kFifoCap - 1);
         p->in_count += chunk;
 
         // 2. Process complete 256-sample hops
-        while (p->in_count >= rmic_pipeline::kHop) {
-            for (uint32_t i = 0; i < rmic_pipeline::kHop; ++i) {
-                const uint32_t r = (p->in_read + i) & (rmic_pipeline::kFifoCap - 1);
+        while (p->in_count >= rf_pipeline::kHop) {
+            for (uint32_t i = 0; i < rf_pipeline::kHop; ++i) {
+                const uint32_t r = (p->in_read + i) & (rf_pipeline::kFifoCap - 1);
                 p->rec_hop[i] = p->rec_fifo[r];
                 float mono_sum = 0.0f;
                 for (uint32_t ch = 0; ch < n_ref; ++ch) {
@@ -258,8 +258,8 @@ void rmic_pipeline_process(rmic_pipeline_t *p,
                 }
                 p->play_mono_hop[i] = mono_sum / static_cast<float>(n_ref);
             }
-            p->in_read = (p->in_read + rmic_pipeline::kHop) & (rmic_pipeline::kFifoCap - 1);
-            p->in_count -= rmic_pipeline::kHop;
+            p->in_read = (p->in_read + rf_pipeline::kHop) & (rf_pipeline::kFifoCap - 1);
+            p->in_count -= rf_pipeline::kHop;
 
             // 2a. High-pass conditioning
             if (p->cfg.enable_hpf) {
@@ -269,7 +269,7 @@ void rmic_pipeline_process(rmic_pipeline_t *p,
                         p->play_hpf[ch].process(p->play_hops[ch]);
                     }
                     // Update mono ref after HPF
-                    for (uint32_t i = 0; i < rmic_pipeline::kHop; ++i) {
+                    for (uint32_t i = 0; i < rf_pipeline::kHop; ++i) {
                         float s = 0.0f;
                         for (uint32_t ch = 0; ch < n_ref; ++ch) s += p->play_hops[ch][i];
                         p->play_mono_hop[i] = s / static_cast<float>(n_ref);
@@ -299,21 +299,21 @@ void rmic_pipeline_process(rmic_pipeline_t *p,
             }
 
             // 2d. Makeup gain + soft limiter -> output FIFO
-            for (uint32_t i = 0; i < rmic_pipeline::kHop; ++i) {
-                const uint32_t w = (p->out_write + i) & (rmic_pipeline::kFifoCap - 1);
+            for (uint32_t i = 0; i < rf_pipeline::kHop; ++i) {
+                const uint32_t w = (p->out_write + i) & (rf_pipeline::kFifoCap - 1);
                 p->out_fifo[w] = soft_limit(final_hop[i] * p->output_gain_lin);
             }
-            p->out_write = (p->out_write + rmic_pipeline::kHop) & (rmic_pipeline::kFifoCap - 1);
-            p->out_count += rmic_pipeline::kHop;
+            p->out_write = (p->out_write + rf_pipeline::kHop) & (rf_pipeline::kFifoCap - 1);
+            p->out_count += rf_pipeline::kHop;
         }
 
         // 3. Pop chunk samples from output FIFO
         const uint32_t avail = std::min(chunk, p->out_count);
         for (uint32_t i = 0; i < avail; ++i) {
-            const uint32_t r = (p->out_read + i) & (rmic_pipeline::kFifoCap - 1);
+            const uint32_t r = (p->out_read + i) & (rf_pipeline::kFifoCap - 1);
             out[offset + i] = p->out_fifo[r];
         }
-        p->out_read = (p->out_read + avail) & (rmic_pipeline::kFifoCap - 1);
+        p->out_read = (p->out_read + avail) & (rf_pipeline::kFifoCap - 1);
         p->out_count -= avail;
         for (uint32_t i = avail; i < chunk; ++i) {
             out[offset + i] = 0.0f;

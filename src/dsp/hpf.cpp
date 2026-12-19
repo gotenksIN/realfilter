@@ -3,7 +3,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace rmic {
+namespace rf {
 
 namespace {
 constexpr double kPi = std::numbers::pi;
@@ -75,4 +75,4 @@ void BiquadHpf::process(std::span<float> buf) {
     s2_ = s2;
 }
 
-} // namespace rmic
+} // namespace rf

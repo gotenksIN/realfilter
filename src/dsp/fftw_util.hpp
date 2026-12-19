@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <fftw3.h>
 
-namespace rmic {
+namespace rf {
 
 // fftwf_malloc returns memory aligned for the SIMD instructions FFTW was
 // built with. Every x86-64 SIMD build guarantees at least 16 bytes.
@@ -29,4 +29,4 @@ template <typename T>
     return std::isfinite(x) ? std::clamp(x, lo, hi) : fallback;
 }
 
-} // namespace rmic
+} // namespace rf

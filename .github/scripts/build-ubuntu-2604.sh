@@ -24,7 +24,7 @@ cd "/work/realfilter-${VERSION}"
 dpkg-buildpackage -us -uc -b
 
 mkdir -p /out
-for deb in /work/realtek-mic-effects_*_amd64.deb; do
+for deb in /work/realfilter_*_amd64.deb; do
     cp "${deb}" "/out/ubuntu-26.04-$(basename "${deb}")"
 done
 ls -l /out

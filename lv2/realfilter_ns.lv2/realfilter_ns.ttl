@@ -4,9 +4,9 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix units: <http://lv2plug.in/ns/extensions/units#> .
 
-<urn:realtek-mic-effects:ns>
+<urn:realfilter:ns>
     a lv2:Plugin , lv2:SpectralPlugin ;
-    doap:name "Realtek Mic Noise Suppressor (OM-LSA)" ;
+    doap:name "RealFilter Noise Suppressor (OM-LSA)" ;
     doap:license <https://opensource.org/licenses/MIT> ;
     lv2:optionalFeature lv2:hardRTCapable ;
     lv2:port [

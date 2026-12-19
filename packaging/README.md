@@ -1,6 +1,6 @@
 # Packaging
 
-This tree holds downstream packaging recipes for `realtek-mic-effects`.
+This tree holds downstream packaging recipes for `realfilter`.
 Use the recipe for your distribution.
 Keep its build and install rules aligned with `CMakeLists.txt`.
 
@@ -16,17 +16,17 @@ The recipes use it in `debian/control`, `debian/changelog`, the Arch and Alpine 
 - **Debian and Ubuntu:** The shared top-level `debian/` tree targets Debian unstable/testing.
   Ubuntu uses the same tree.
   Read `packaging/ubuntu/README.md` before building for an Ubuntu series.
-- **Fedora 45+:** `packaging/fedora/realtek-mic-effects.spec` builds the x86_64 RPM from the tagged source archive.
+- **Fedora 45+:** `packaging/fedora/realfilter.spec` builds the x86_64 RPM from the tagged source archive.
   It uses the systemd RPM macros.
 - **Alpine edge:** `packaging/alpine/APKBUILD` builds the core package with `clang23`, `lld23`, and `llvm23`.
-  Alpine uses OpenRC, so the package removes the systemd user unit and the `realtek-mic-sidetone` wrapper.
-  A one-off `pw-loopback -C realtek_mic_effects_source` command still works for live monitoring.
+  Alpine uses OpenRC, so the package removes the systemd user unit and the `realfilter-sidetone` wrapper.
+  A one-off `pw-loopback -C realfilter_source` command still works for live monitoring.
 - **NixOS:** `flake.nix` exposes the package, an overlay, and `nixosModules.default`.
   The flake uses `packaging/nix/package.nix` and `packaging/nix/module.nix`.
   The module enables nothing by default.
-  Opt in to the effects with `services.realtek-mic-effects.enable = true`.
-  Opt in to sidetone with `services.realtek-mic-effects.sidetone.enable = true` instead of running `realtek-mic-sidetone`.
-- **Gentoo:** `packaging/gentoo/media-sound/realtek-mic-effects/realtek-mic-effects-0.1.0.ebuild` and its `metadata.xml` provide the ebuild and upstream metadata.
+  Opt in to the effects with `services.realfilter.enable = true`.
+  Opt in to sidetone with `services.realfilter.sidetone.enable = true` instead of running `realfilter-sidetone`.
+- **Gentoo:** `packaging/gentoo/media-sound/realfilter/realfilter-0.1.0.ebuild` and its `metadata.xml` provide the ebuild and upstream metadata.
 - **openSUSE and Void:** This repository includes no dedicated recipes for them.
   The Fedora spec is a starting point for RPM-family adaptation.
   openSUSE needs its own `BuildRequires` and macro names.
@@ -43,7 +43,7 @@ The recipes use it in `debian/control`, `debian/changelog`, the Arch and Alpine 
 - All recipes target x86_64 and configure `CMAKE_BUILD_TYPE=Release`.
   Upstream applies ThinLTO, CFI, and `_FORTIFY_SOURCE=3` only when `CMAKE_BUILD_TYPE=Release`.
   CET hardening applies to every build configuration.
-- All recipes pass `-DRMIC_NATIVE_ARCH=OFF` so packages are portable across x86_64 CPUs.
+- All recipes pass `-DRF_NATIVE_ARCH=OFF` so packages are portable across x86_64 CPUs.
   Arch also sets `CMAKE_C_FLAGS_RELEASE` and `CMAKE_CXX_FLAGS_RELEASE` to `-DNDEBUG`.
   This keeps Arch's `-O2` flags for its portable Release build.
 
@@ -51,40 +51,40 @@ The recipes use it in `debian/control`, `debian/changelog`, the Arch and Alpine 
 
 CMake installs:
 
-- The SPA plugin `libspa-aec-realtek.so` to `${RMIC_SPA_PLUGIN_DIR}`.
+- The SPA plugin `libspa-aec-realfilter.so` to `${RF_SPA_PLUGIN_DIR}`.
   The default is the `libspa-0.2` pkg-config `plugindir` plus `/aec`.
   Recipes override this path when the distribution layout differs.
   Debian uses `/usr/lib/$(DEB_HOST_MULTIARCH)/spa-0.2/aec`.
-- The LV2 bundle `rmic_ns.lv2/` to `${RMIC_LV2_DIR}`.
-  The bundle contains `rmic_ns.so`, `manifest.ttl`, and `rmic_ns.ttl`.
+- The LV2 bundle `realfilter_ns.lv2/` to `${RF_LV2_DIR}`.
+  The bundle contains `realfilter_ns.so`, `manifest.ttl`, and `realfilter_ns.ttl`.
   Recipes set this under `libdir/lv2`.
   Debian uses `/usr/lib/lv2` and Fedora uses `%{_libdir}/lv2`.
-- `rmic-process` and `realtek-mic-sidetone` to `${CMAKE_INSTALL_BINDIR}`.
-  CMake installs `scripts/sidetone.sh` as `realtek-mic-sidetone`, and Alpine removes it.
-- The systemd user unit `realtek-mic-sidetone.service` to `${RMIC_SYSTEMD_USER_UNIT_DIR}`.
+- `realfilter-process` and `realfilter-sidetone` to `${CMAKE_INSTALL_BINDIR}`.
+  CMake installs `scripts/sidetone.sh` as `realfilter-sidetone`, and Alpine removes it.
+- The systemd user unit `realfilter-sidetone.service` to `${RF_SYSTEMD_USER_UNIT_DIR}`.
   The default is `lib/systemd/user`.
-- The example config `60-realtek-mic-effects.conf` to `${CMAKE_INSTALL_DATADIR}/realtek-mic-effects`.
-  Packages that install under `/usr` place it at `/usr/share/realtek-mic-effects/60-realtek-mic-effects.conf`.
+- The example config `60-realfilter.conf` to `${CMAKE_INSTALL_DATADIR}/realfilter`.
+  Packages that install under `/usr` place it at `/usr/share/realfilter/60-realfilter.conf`.
 - `README.md` and `LICENSE` to `${CMAKE_INSTALL_DOCDIR}`.
   Arch and Fedora relocate `LICENSE` to their license directories.
 
 ### Activation and sidetone
 
-- No package activates a drop-in at `~/.config/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf` or `/usr/share/pipewire/pipewire.conf.d/`.
-  The NixOS module generates its PipeWire drop-in only when `services.realtek-mic-effects.enable` is true.
+- No package activates a drop-in at `~/.config/pipewire/pipewire.conf.d/60-realfilter.conf` or `/usr/share/pipewire/pipewire.conf.d/`.
+  The NixOS module generates its PipeWire drop-in only when `services.realfilter.enable` is true.
 - On Arch, Debian, Ubuntu, Fedora, and Gentoo, copy the example and restart your user PipeWire services:
 
   ```bash
   CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-  install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
-      "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
+  install -Dm644 /usr/share/realfilter/60-realfilter.conf \
+      "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
   systemctl --user restart pipewire pipewire-pulse
   ```
 
   On Alpine, copy the same example and restart PipeWire through OpenRC user services instead.
-- On Arch, Debian, Ubuntu, Fedora, and Gentoo, the packaged systemd user unit stays disabled until the user runs `realtek-mic-sidetone on`.
-  On NixOS, set `services.realtek-mic-effects.sidetone.enable = true` instead.
-  On Alpine, use the one-off `pw-loopback -C realtek_mic_effects_source` command because the package omits the sidetone unit and wrapper.
+- On Arch, Debian, Ubuntu, Fedora, and Gentoo, the packaged systemd user unit stays disabled until the user runs `realfilter-sidetone on`.
+  On NixOS, set `services.realfilter.sidetone.enable = true` instead.
+  On Alpine, use the one-off `pw-loopback -C realfilter_source` command because the package omits the sidetone unit and wrapper.
 
 ## Source and release status
 
@@ -102,8 +102,8 @@ CMake installs:
   Run `abuild checksum` in `packaging/alpine` after tagging to fill it from the real archive.
 - **Gentoo:** `SRC_URI` fetches the `v${PV}` tag archive as `${P}.tar.gz`.
   The package directory intentionally has no `Manifest`.
-  `packaging/gentoo/` is not an ebuild repository; copy `packaging/gentoo/media-sound/realtek-mic-effects` into an existing local overlay before generating metadata or building.
-  After tagging, run `pkgdev manifest` or `ebuild realtek-mic-effects-0.1.0.ebuild manifest` in that package directory to generate the `Manifest`.
+  `packaging/gentoo/` is not an ebuild repository; copy `packaging/gentoo/media-sound/realfilter` into an existing local overlay before generating metadata or building.
+  After tagging, run `pkgdev manifest` or `ebuild realfilter-0.1.0.ebuild manifest` in that package directory to generate the `Manifest`.
 - **Debian:** `debian/changelog` uses snapshot version `0.1.0~git20261216-1`, and no `debian/watch` exists.
   A source package build needs a clean upstream orig tarball without `debian/` or `build/` once the changes are committed.
 - **Nix:** `flake.nix` sets `src = self`, so no source hash is pinned.
@@ -149,17 +149,17 @@ Run these commands in a Linux x86_64 environment after you meet the tag and rele
 - **Arch:** In `packaging/arch`, run `makepkg -si`.
   Check the package with `namcap realfilter-*.pkg.tar.zst`.
 - **Debian and Ubuntu:** Prepare a source tree containing `debian/`.
-  Run `dpkg-buildpackage -us -uc -b`, then `lintian ../realtek-mic-effects_*.changes`.
+  Run `dpkg-buildpackage -us -uc -b`, then `lintian ../realfilter_*.changes`.
   On Ubuntu 26.04, add apt.llvm.org `llvm-toolchain-resolute-23` to the builder first.
   Ubuntu 26.10 is blocked, and Ubuntu 27.04 development has `clang-23` in the archive.
 - **Fedora:** Build the spec on Fedora 45+ with `fedpkg --release f45 local` in a dist-git checkout, or with `mock` or COPR.
   Then check with `rpmlint` and `fedpkg --release f45 lint`.
 - **Alpine:** In `packaging/alpine`, run `abuild checksum && abuild -r` after tag `v0.1.0` exists.
-- **Nix:** On x86_64-linux, run `nix flake check --no-build`, then `nix build .#realtek-mic-effects`.
+- **Nix:** On x86_64-linux, run `nix flake check --no-build`, then `nix build .#realfilter`.
   Run `nix flake lock` first if you pin nixpkgs.
-- **Gentoo:** Copy `packaging/gentoo/media-sound/realtek-mic-effects` into an existing local overlay, then run `pkgdev manifest` there after tagging.
+- **Gentoo:** Copy `packaging/gentoo/media-sound/realfilter` into an existing local overlay, then run `pkgdev manifest` there after tagging.
   Unmask the package and the `~amd64` Clang, LLVM, and LLD 23 packages.
-  Run `emerge --ask media-sound/realtek-mic-effects` and `pkgcheck scan`.
+  Run `emerge --ask media-sound/realfilter` and `pkgcheck scan`.
 
 ## Validation status
 
@@ -176,23 +176,23 @@ PipeWire plugin load, LV2 plugin load, and runtime audio tests still need a real
 2. Update release metadata from the real tag archive.
    Move `debian/changelog` from snapshot `0.1.0~git20261216-1` to the release version as appropriate, and add `debian/watch` if wanted.
    Run `abuild checksum` for Alpine.
-   Copy the Gentoo package into a local overlay and run `pkgdev manifest` or `ebuild realtek-mic-effects-0.1.0.ebuild manifest`.
+   Copy the Gentoo package into a local overlay and run `pkgdev manifest` or `ebuild realfilter-0.1.0.ebuild manifest`.
    Update the Arch `pkgver` and `sha256sums` from the release archive, and regenerate `.SRCINFO` before pushing to the AUR.
 3. Build every recipe in a clean Linux x86_64 environment: Arch container, Debian/Ubuntu sbuild or pbuilder, Fedora 45 `mock`/COPR, Alpine edge chroot/container, NixOS x86_64-linux builder, or Gentoo `~amd64` environment.
    Resolve build failures before release.
 4. Run the upstream verification commands from `AGENTS.md` on Linux instead of adding a test suite.
    Confirm the clean Release build has zero warnings.
-   Confirm `nm -D --defined-only build/libspa-aec-realtek.so` lists only `spa_handle_factory_enum` and `spa_log_topic_enum`.
-   Confirm `nm -D --defined-only build/rmic_ns.lv2/rmic_ns.so` lists only `lv2_descriptor`.
-   On `build/libspa-aec-realtek.so`, `build/rmic_ns.lv2/rmic_ns.so`, and `build/rmic-process`, confirm `readelf -n` reports `x86 feature: IBT, SHSTK`.
+   Confirm `nm -D --defined-only build/libspa-aec-realfilter.so` lists only `spa_handle_factory_enum` and `spa_log_topic_enum`.
+   Confirm `nm -D --defined-only build/realfilter_ns.lv2/realfilter_ns.so` lists only `lv2_descriptor`.
+   On `build/libspa-aec-realfilter.so`, `build/realfilter_ns.lv2/realfilter_ns.so`, and `build/realfilter-process`, confirm `readelf -n` reports `x86 feature: IBT, SHSTK`.
    Confirm `readelf -d` reports `BIND_NOW`.
    Confirm `readelf -lW` reports `GNU_RELRO` and a non-executable `GNU_STACK`.
-   Run `./build/rmic-process` with no arguments and confirm it prints usage and exits with code 1.
+   Run `./build/realfilter-process` with no arguments and confirm it prints usage and exits with code 1.
 5. On a dedicated Linux x86_64 test host or CI runner with PipeWire 1.6+ and an LV2 host, smoke-test runtime behavior.
    Verify the packaged SPA plugin loads in PipeWire and the LV2 bundle loads in an LV2 host.
-   Use `rmic-process` on WAV inputs where test files are available.
+   Use `realfilter-process` on WAV inputs where test files are available.
    Confirm the packaged config stays inactive until the user copies it.
-   Confirm sidetone starts disabled and responds to `realtek-mic-sidetone on` and `off`.
+   Confirm sidetone starts disabled and responds to `realfilter-sidetone on` and `off`.
    On Alpine, confirm the unit and wrapper are absent instead.
 6. Record Linux build and package-check results in CI or release notes.
    Real distro builds then supersede the static-only validation in this directory.

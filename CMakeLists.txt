@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.31)
-project(realtek-mic-effects VERSION 0.1.0 LANGUAGES C CXX)
+project(realfilter VERSION 0.1.0 LANGUAGES C CXX)
 include(GNUInstallDirs)
 
 # Clang 23 is the only supported compiler. Use `cmake --preset release`.
@@ -59,14 +59,14 @@ foreach(tool IN ITEMS ar ranlib)
     endif()
 endforeach()
 
-option(RMIC_NATIVE_ARCH "Optimize for host CPU (-march=native)" ON)
+option(RF_NATIVE_ARCH "Optimize for host CPU (-march=native)" ON)
 
 # CMake's Release configuration already adds -O3 -DNDEBUG.
 add_compile_options(
     -Wall -Wextra
     "$<$<CONFIG:Release>:-ffp-contract=fast;-fno-math-errno;-fno-trapping-math>"
 )
-if(RMIC_NATIVE_ARCH)
+if(RF_NATIVE_ARCH)
     add_compile_options("$<$<CONFIG:Release>:-march=native>")
 endif()
 
@@ -86,34 +86,34 @@ add_link_options(
 # CFI needs LTO and hidden visibility. cfi-icall stays off: the plugins run
 # inside non-CFI hosts (PipeWire, LV2 hosts) and call host function pointers,
 # such as the spa_log methods, which have no CFI type metadata.
-set(RMIC_RELEASE_LTO_CFI -flto=thin -fsanitize=cfi -fno-sanitize=cfi-icall)
+set(RF_RELEASE_LTO_CFI -flto=thin -fsanitize=cfi -fno-sanitize=cfi-icall)
 add_compile_options(
-    "$<$<CONFIG:Release>:${RMIC_RELEASE_LTO_CFI}>"
+    "$<$<CONFIG:Release>:${RF_RELEASE_LTO_CFI}>"
     "$<$<CONFIG:Release>:-U_FORTIFY_SOURCE;-D_FORTIFY_SOURCE=3>"
 )
-add_link_options("$<$<CONFIG:Release>:${RMIC_RELEASE_LTO_CFI}>")
+add_link_options("$<$<CONFIG:Release>:${RF_RELEASE_LTO_CFI}>")
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFTW3F REQUIRED IMPORTED_TARGET fftw3f)
 find_library(FFTW3F_THREADS_LIB fftw3f_threads REQUIRED)
 
 # Core DSP static library (compiled with -fPIC for shared plugins)
-add_library(rmicdsp STATIC
+add_library(rfdsp STATIC
     src/dsp/hpf.cpp
     src/dsp/delay_est.cpp
     src/dsp/aec.cpp
     src/dsp/omlsa_ns.cpp
     src/dsp/pipeline.cpp
 )
-target_include_directories(rmicdsp
+target_include_directories(rfdsp
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/dsp
 )
-target_link_libraries(rmicdsp PRIVATE ${FFTW3F_THREADS_LIB} PkgConfig::FFTW3F ${CMAKE_DL_LIBS} m)
-set_target_properties(rmicdsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_compile_options(rmicdsp PRIVATE -Wpedantic)
+target_link_libraries(rfdsp PRIVATE ${FFTW3F_THREADS_LIB} PkgConfig::FFTW3F ${CMAKE_DL_LIBS} m)
+set_target_properties(rfdsp PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_options(rfdsp PRIVATE -Wpedantic)
 
-# PipeWire SPA AEC plugin: aec/libspa-aec-realtek.so
+# PipeWire SPA AEC plugin: aec/libspa-aec-realfilter.so
 pkg_check_modules(SPA REQUIRED IMPORTED_TARGET libspa-0.2)
 # The libspa-0.2 module version is always 0.2. The SPA headers ship with
 # PipeWire, so gate on the PipeWire version instead.
@@ -122,85 +122,85 @@ pkg_get_variable(SPA_PLUGINDIR libspa-0.2 plugindir)
 if(NOT SPA_PLUGINDIR)
     message(FATAL_ERROR "Failed to resolve libspa-0.2 plugindir via pkg-config.")
 endif()
-set(RMIC_SPA_PLUGIN_DIR "${SPA_PLUGINDIR}/aec" CACHE STRING
+set(RF_SPA_PLUGIN_DIR "${SPA_PLUGINDIR}/aec" CACHE STRING
     "Install directory for the PipeWire SPA audio.aec plugin")
-set(RMIC_LV2_DIR "${CMAKE_INSTALL_LIBDIR}/lv2" CACHE STRING
+set(RF_LV2_DIR "${CMAKE_INSTALL_LIBDIR}/lv2" CACHE STRING
     "Install directory for LV2 bundles")
-set(RMIC_SYSTEMD_USER_UNIT_DIR "lib/systemd/user" CACHE STRING
+set(RF_SYSTEMD_USER_UNIT_DIR "lib/systemd/user" CACHE STRING
     "Install directory for systemd user units")
 
-add_library(spa-aec-realtek SHARED
-    src/spa/aec-realtek.c
+add_library(spa-aec-realfilter SHARED
+    src/spa/aec-realfilter.c
 )
-set_target_properties(spa-aec-realtek PROPERTIES
-    OUTPUT_NAME "spa-aec-realtek"
+set_target_properties(spa-aec-realfilter PROPERTIES
+    OUTPUT_NAME "spa-aec-realfilter"
     PREFIX "lib"
 )
-target_link_libraries(spa-aec-realtek PRIVATE rmicdsp PkgConfig::SPA)
-set(SPA_EXPORT_MAP ${CMAKE_CURRENT_SOURCE_DIR}/src/spa/aec-realtek.map)
-target_link_options(spa-aec-realtek PRIVATE -Wl,--version-script=${SPA_EXPORT_MAP})
-set_property(TARGET spa-aec-realtek APPEND PROPERTY LINK_DEPENDS ${SPA_EXPORT_MAP})
+target_link_libraries(spa-aec-realfilter PRIVATE rfdsp PkgConfig::SPA)
+set(SPA_EXPORT_MAP ${CMAKE_CURRENT_SOURCE_DIR}/src/spa/aec-realfilter.map)
+target_link_options(spa-aec-realfilter PRIVATE -Wl,--version-script=${SPA_EXPORT_MAP})
+set_property(TARGET spa-aec-realfilter APPEND PROPERTY LINK_DEPENDS ${SPA_EXPORT_MAP})
 # LLD gives the linker-generated __start_/__stop_spa_log_topic symbols
 # protected visibility and keeps them exported despite the version script.
-target_link_options(spa-aec-realtek PRIVATE -Wl,-z,start-stop-visibility=hidden)
+target_link_options(spa-aec-realfilter PRIVATE -Wl,-z,start-stop-visibility=hidden)
 # Strict C23 (no GNU extensions) hides the POSIX locale API that the SPA
 # string helpers use.
-target_compile_definitions(spa-aec-realtek PRIVATE _POSIX_C_SOURCE=200809L)
-target_compile_options(spa-aec-realtek PRIVATE -Wno-unused-parameter)
+target_compile_definitions(spa-aec-realfilter PRIVATE _POSIX_C_SOURCE=200809L)
+target_compile_options(spa-aec-realfilter PRIVATE -Wno-unused-parameter)
 
-# LV2 Noise Suppression plugin: rmic_ns.lv2/rmic_ns.so
+# LV2 Noise Suppression plugin: realfilter_ns.lv2/realfilter_ns.so
 pkg_check_modules(LV2 REQUIRED IMPORTED_TARGET lv2)
 
-add_library(rmic_ns SHARED
-    src/lv2/rmic_ns_lv2.c
+add_library(realfilter_ns SHARED
+    src/lv2/realfilter_ns_lv2.c
 )
-set_target_properties(rmic_ns PROPERTIES
-    OUTPUT_NAME "rmic_ns"
+set_target_properties(realfilter_ns PROPERTIES
+    OUTPUT_NAME "realfilter_ns"
     PREFIX ""
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/rmic_ns.lv2"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/realfilter_ns.lv2"
 )
-target_link_libraries(rmic_ns PRIVATE rmicdsp PkgConfig::LV2)
-set(LV2_EXPORT_MAP ${CMAKE_CURRENT_SOURCE_DIR}/src/lv2/rmic_ns.map)
-target_link_options(rmic_ns PRIVATE -Wl,--version-script=${LV2_EXPORT_MAP})
-set_property(TARGET rmic_ns APPEND PROPERTY LINK_DEPENDS ${LV2_EXPORT_MAP})
-target_compile_options(rmic_ns PRIVATE -Wno-unused-parameter)
+target_link_libraries(realfilter_ns PRIVATE rfdsp PkgConfig::LV2)
+set(LV2_EXPORT_MAP ${CMAKE_CURRENT_SOURCE_DIR}/src/lv2/realfilter_ns.map)
+target_link_options(realfilter_ns PRIVATE -Wl,--version-script=${LV2_EXPORT_MAP})
+set_property(TARGET realfilter_ns APPEND PROPERTY LINK_DEPENDS ${LV2_EXPORT_MAP})
+target_compile_options(realfilter_ns PRIVATE -Wno-unused-parameter)
 
-configure_file(lv2/rmic_ns.lv2/manifest.ttl ${CMAKE_BINARY_DIR}/rmic_ns.lv2/manifest.ttl COPYONLY)
-configure_file(lv2/rmic_ns.lv2/rmic_ns.ttl ${CMAKE_BINARY_DIR}/rmic_ns.lv2/rmic_ns.ttl COPYONLY)
+configure_file(lv2/realfilter_ns.lv2/manifest.ttl ${CMAKE_BINARY_DIR}/realfilter_ns.lv2/manifest.ttl COPYONLY)
+configure_file(lv2/realfilter_ns.lv2/realfilter_ns.ttl ${CMAKE_BINARY_DIR}/realfilter_ns.lv2/realfilter_ns.ttl COPYONLY)
 
 # Offline WAV CLI processor
 pkg_check_modules(SNDFILE REQUIRED IMPORTED_TARGET sndfile)
 
-add_executable(rmic-process
-    tools/rmic_process.c
+add_executable(realfilter-process
+    tools/realfilter_process.c
 )
-target_compile_definitions(rmic-process PRIVATE _POSIX_C_SOURCE=200809L)
-target_link_libraries(rmic-process PRIVATE rmicdsp PkgConfig::SNDFILE)
+target_compile_definitions(realfilter-process PRIVATE _POSIX_C_SOURCE=200809L)
+target_link_libraries(realfilter-process PRIVATE rfdsp PkgConfig::SNDFILE)
 
 # Installation layout for distribution packages and plain `cmake --install`.
-install(TARGETS spa-aec-realtek
-    LIBRARY DESTINATION "${RMIC_SPA_PLUGIN_DIR}"
+install(TARGETS spa-aec-realfilter
+    LIBRARY DESTINATION "${RF_SPA_PLUGIN_DIR}"
 )
-install(TARGETS rmic_ns
-    LIBRARY DESTINATION "${RMIC_LV2_DIR}/rmic_ns.lv2"
+install(TARGETS realfilter_ns
+    LIBRARY DESTINATION "${RF_LV2_DIR}/realfilter_ns.lv2"
 )
 install(FILES
-    lv2/rmic_ns.lv2/manifest.ttl
-    lv2/rmic_ns.lv2/rmic_ns.ttl
-    DESTINATION "${RMIC_LV2_DIR}/rmic_ns.lv2"
+    lv2/realfilter_ns.lv2/manifest.ttl
+    lv2/realfilter_ns.lv2/realfilter_ns.ttl
+    DESTINATION "${RF_LV2_DIR}/realfilter_ns.lv2"
 )
-install(TARGETS rmic-process
+install(TARGETS realfilter-process
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
 )
 install(PROGRAMS scripts/sidetone.sh
     DESTINATION "${CMAKE_INSTALL_BINDIR}"
-    RENAME realtek-mic-sidetone
+    RENAME realfilter-sidetone
 )
-install(FILES config/realtek-mic-sidetone.service
-    DESTINATION "${RMIC_SYSTEMD_USER_UNIT_DIR}"
+install(FILES config/realfilter-sidetone.service
+    DESTINATION "${RF_SYSTEMD_USER_UNIT_DIR}"
 )
-install(FILES config/60-realtek-mic-effects.conf
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/realtek-mic-effects"
+install(FILES config/60-realfilter.conf
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/realfilter"
 )
 install(FILES README.md LICENSE
     DESTINATION "${CMAKE_INSTALL_DOCDIR}"

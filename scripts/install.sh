@@ -17,14 +17,14 @@ CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
 SPA_SYS_DIR="${SPA_PLUGIN_DIR}/aec"
 LV2_USER_DIR="${HOME}/.lv2"
 PW_CONF_DIR="${CONFIG_HOME}/pipewire/pipewire.conf.d"
-PW_CONF_SRC="${ROOT_DIR}/config/60-realtek-mic-effects.conf"
-PW_CONF_DST="${PW_CONF_DIR}/60-realtek-mic-effects.conf"
+PW_CONF_SRC="${ROOT_DIR}/config/60-realfilter.conf"
+PW_CONF_DST="${PW_CONF_DIR}/60-realfilter.conf"
 SYSTEMD_USER_DIR="${CONFIG_HOME}/systemd/user"
 
-echo "Installing LV2 bundle to ${LV2_USER_DIR}/rmic_ns.lv2"
+echo "Installing LV2 bundle to ${LV2_USER_DIR}/realfilter_ns.lv2"
 mkdir -p "${LV2_USER_DIR}"
-rm -rf "${LV2_USER_DIR}/rmic_ns.lv2"
-cp -r "${BUILD_DIR}/rmic_ns.lv2" "${LV2_USER_DIR}/"
+rm -rf "${LV2_USER_DIR}/realfilter_ns.lv2"
+cp -r "${BUILD_DIR}/realfilter_ns.lv2" "${LV2_USER_DIR}/"
 
 if [[ ! -e "${PW_CONF_DST}" ]]; then
     echo "Installing PipeWire config to ${PW_CONF_DST}"
@@ -36,17 +36,17 @@ else
     echo "Compare against ${PW_CONF_SRC} to pick up new defaults."
 fi
 
-echo "Installing sidetone service to ${SYSTEMD_USER_DIR}/realtek-mic-sidetone.service"
-install -Dm644 "${ROOT_DIR}/config/realtek-mic-sidetone.service" \
-    "${SYSTEMD_USER_DIR}/realtek-mic-sidetone.service"
+echo "Installing sidetone service to ${SYSTEMD_USER_DIR}/realfilter-sidetone.service"
+install -Dm644 "${ROOT_DIR}/config/realfilter-sidetone.service" \
+    "${SYSTEMD_USER_DIR}/realfilter-sidetone.service"
 if systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload
 else
     echo "No systemd user session found. Run 'systemctl --user daemon-reload' after you log in."
 fi
 
-SPA_SRC="${BUILD_DIR}/libspa-aec-realtek.so"
-SPA_DST="${SPA_SYS_DIR}/libspa-aec-realtek.so"
+SPA_SRC="${BUILD_DIR}/libspa-aec-realfilter.so"
+SPA_DST="${SPA_SYS_DIR}/libspa-aec-realfilter.so"
 if [[ -w "${SPA_SYS_DIR}" || ( ! -e "${SPA_SYS_DIR}" && -w "${SPA_PLUGIN_DIR}" ) ]]; then
     install -Dm755 "${SPA_SRC}" "${SPA_DST}"
     echo "Installed SPA plugin to ${SPA_DST}"

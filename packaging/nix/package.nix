@@ -12,7 +12,7 @@
 }:
 
 llvmPackages_23.stdenv.mkDerivation {
-  pname = "realtek-mic-effects";
+  pname = "realfilter";
   version = "0.1.0";
 
   inherit src;
@@ -42,13 +42,13 @@ llvmPackages_23.stdenv.mkDerivation {
     "-DCMAKE_RANLIB=${llvmPackages_23.llvm}/bin/llvm-ranlib"
     "-DCMAKE_LINKER_TYPE=LLD"
     "-DCMAKE_CXX_SCAN_FOR_MODULES=OFF"
-    "-DRMIC_NATIVE_ARCH=OFF"
-    "-DRMIC_SPA_PLUGIN_DIR=${placeholder "out"}/lib/spa-0.2/aec"
-    "-DRMIC_LV2_DIR=lib/lv2"
+    "-DRF_NATIVE_ARCH=OFF"
+    "-DRF_SPA_PLUGIN_DIR=${placeholder "out"}/lib/spa-0.2/aec"
+    "-DRF_LV2_DIR=lib/lv2"
   ];
 
   postPatch = ''
-    substituteInPlace config/realtek-mic-sidetone.service \
+    substituteInPlace config/realfilter-sidetone.service \
       --replace-fail "/usr/bin/pw-loopback" "${lib.getExe' pipewire "pw-loopback"}"
   '';
 
@@ -65,6 +65,6 @@ llvmPackages_23.stdenv.mkDerivation {
       }
     ];
     platforms = [ "x86_64-linux" ];
-    mainProgram = "rmic-process";
+    mainProgram = "realfilter-process";
   };
 }

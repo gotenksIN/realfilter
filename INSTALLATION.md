@@ -1,6 +1,6 @@
 # Installation
 
-You can install `realtek-mic-effects` from a distribution package or build it from source.
+You can install `realfilter` from a distribution package or build it from source.
 
 Packages install the plugin files and tools. They do not activate the effects or enable sidetone; activate them as a user after installation.
 
@@ -41,15 +41,15 @@ Do not install the optional `-debug` package unless you need debugging symbols.
 ### Debian and Ubuntu
 
 ```bash
-sudo apt install ./realtek-mic-effects_*_amd64.deb
+sudo apt install ./realfilter_*_amd64.deb
 ```
 
-For Ubuntu 26.04, use the `ubuntu-26.04-realtek-mic-effects_*_amd64.deb` asset. Debian 13 and Ubuntu 26.10 are not supported because their archives do not provide the required Clang 23 packages.
+For Ubuntu 26.04, use the `ubuntu-26.04-realfilter_*_amd64.deb` asset. Debian 13 and Ubuntu 26.10 are not supported because their archives do not provide the required Clang 23 packages.
 
 ### Fedora
 
 ```bash
-sudo dnf install ./realtek-mic-effects-[0-9]*.x86_64.rpm
+sudo dnf install ./realfilter-[0-9]*.x86_64.rpm
 ```
 
 Debug packages are optional. The Fedora spec is the starting point for other RPM distributions; adapt its build requirements and macro names for those distributions.
@@ -59,10 +59,10 @@ Debug packages are optional. The Fedora spec is the starting point for other RPM
 Alpine packages are signed by the temporary CI build key, so allow the untrusted package signature when installing the release asset:
 
 ```bash
-sudo apk add --allow-untrusted ./realtek-mic-effects-[0-9]*.apk
+sudo apk add --allow-untrusted ./realfilter-[0-9]*.apk
 ```
 
-The Alpine package omits the systemd user unit and the `realtek-mic-sidetone` command because Alpine uses OpenRC. Use the one-off `pw-loopback` command below for live monitoring. The release also includes an optional `realtek-mic-effects-doc` package.
+The Alpine package omits the systemd user unit and the `realfilter-sidetone` command because Alpine uses OpenRC. Use the one-off `pw-loopback` command below for live monitoring. The release also includes an optional `realfilter-doc` package.
 
 ### NixOS
 
@@ -74,9 +74,9 @@ Use the flake package or NixOS module:
 
   # In a NixOS configuration:
   imports = [ inputs.realfilter.nixosModules.default ];
-  services.realtek-mic-effects.enable = true;
+  services.realfilter.enable = true;
   # Optional:
-  # services.realtek-mic-effects.sidetone.enable = true;
+  # services.realfilter.sidetone.enable = true;
 }
 ```
 
@@ -92,11 +92,11 @@ Copy the packaged example to your user PipeWire configuration:
 
 ```bash
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
-    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
+install -Dm644 /usr/share/realfilter/60-realfilter.conf \
+    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
 ```
 
-Restart the user PipeWire services and select **Realtek Mic Effects (AEC + NS)** as your input device:
+Restart the user PipeWire services and select **RealFilter (AEC + NS)** as your input device:
 
 ```bash
 systemctl --user restart pipewire pipewire-pulse
@@ -110,8 +110,8 @@ Edit `aec.args` in the user config to tune DSP parameters, and pin a specific mi
 
 The LV2 bundle is installed in the system LV2 directory and is discovered automatically by LV2 hosts:
 
-- `/usr/lib/lv2/rmic_ns.lv2/`
-- `/usr/lib64/lv2/rmic_ns.lv2/` on lib64 distributions
+- `/usr/lib/lv2/realfilter_ns.lv2/`
+- `/usr/lib64/lv2/realfilter_ns.lv2/` on lib64 distributions
 
 No PipeWire configuration or restart is required solely to make the LV2 plugin available.
 
@@ -120,15 +120,15 @@ No PipeWire configuration or restart is required solely to make the LV2 plugin a
 On systemd systems, the packaged unit stays disabled until you turn it on:
 
 ```bash
-realtek-mic-sidetone on
-realtek-mic-sidetone status
-realtek-mic-sidetone off
+realfilter-sidetone on
+realfilter-sidetone status
+realfilter-sidetone off
 ```
 
-Use headphones; speakers cause acoustic feedback. On NixOS, enable `services.realtek-mic-effects.sidetone.enable` instead. On Alpine, use:
+Use headphones; speakers cause acoustic feedback. On NixOS, enable `services.realfilter.sidetone.enable` instead. On Alpine, use:
 
 ```bash
-pw-loopback -C realtek_mic_effects_source
+pw-loopback -C realfilter_source
 ```
 
 ## Build from source

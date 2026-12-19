@@ -12,7 +12,7 @@ TOP="/work/rpmbuild"
 mkdir -p "${TOP}"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
 cp "/src/dist/realfilter-${VERSION}.tar.gz" "${TOP}/SOURCES/realfilter-${VERSION}.tar.gz"
 
-rpmbuild -ba --define "_topdir ${TOP}" /src/repo/packaging/fedora/realtek-mic-effects.spec
+rpmbuild -ba --define "_topdir ${TOP}" /src/repo/packaging/fedora/realfilter.spec
 
 mkdir -p /out
 cp "${TOP}"/RPMS/x86_64/*.rpm /out/

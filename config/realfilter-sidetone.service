@@ -1,0 +1,23 @@
+# Live monitoring (sidetone) of the RealFilter source.
+# Package installs this to /usr/lib/systemd/user/realfilter-sidetone.service
+# (source installs use ~/.config/systemd/user/). Manage with realfilter-sidetone
+# or scripts/sidetone.sh from a source checkout.
+# Optional env files in ${XDG_CONFIG_HOME:-$HOME/.config}/realfilter/:
+#   sidetone.env       SIDETONE_ARGS="..." for extra pw-loopback flags.
+#   sidetone-sink.env  SIDETONE_SINK_ARGS="-P <sink>" (managed by --sink; overrides -P).
+
+[Unit]
+Description=RealFilter sidetone (live mic monitoring)
+After=pipewire.service wireplumber.service
+PartOf=pipewire.service
+
+[Service]
+Type=simple
+EnvironmentFile=-%E/realfilter/sidetone.env
+EnvironmentFile=-%E/realfilter/sidetone-sink.env
+ExecStart=/usr/bin/pw-loopback -C realfilter_source -n realfilter-sidetone -l 10 -i "node.passive=true node.dont-fallback=true node.linger=true" -o "node.description=\"RealFilter Sidetone\" node.dont-fallback=true node.linger=true" $SIDETONE_ARGS $SIDETONE_SINK_ARGS
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=pipewire.service

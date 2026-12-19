@@ -1,4 +1,4 @@
-# Realtek mic effects for PipeWire
+# RealFilter
 
 Clean-room microphone effects for PipeWire, tuned for rear-panel analog Realtek microphones (`ALC892`) at 44.1 kHz or 48 kHz.
 The effects remove speaker echo and background noise from your microphone.
@@ -7,7 +7,7 @@ It provides:
 
 - A PipeWire input device with echo cancellation, noise suppression, and a 100 Hz high-pass filter.
 - An LV2 noise-suppression plugin for hosts such as Ardour, REAPER, Carla, or a PipeWire filter chain.
-- `rmic-process` for cleaning up recorded WAV files.
+- `realfilter-process` for cleaning up recorded WAV files.
 - Optional live monitoring (sidetone) so you can hear your processed voice in headphones.
 
 ## Installation
@@ -39,31 +39,31 @@ See [INSTALLATION.md](INSTALLATION.md) for per-distribution commands.
 ## Enable the effects
 
 Packages install the plugin and tools but do not turn the effects on.
-Copy the example config, restart the user PipeWire services, and select **Realtek Mic Effects (AEC + NS)** as your input:
+Copy the example config, restart the user PipeWire services, and select **RealFilter (AEC + NS)** as your input:
 
 ```bash
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
-    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
+install -Dm644 /usr/share/realfilter/60-realfilter.conf \
+    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
 systemctl --user restart pipewire pipewire-pulse
 ```
 
 ## Settings
 
-The main settings live in `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf`.
+The main settings live in `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf`.
 Edit `aec.args`, then restart PipeWire.
 
-The most common settings are `realtek.gain_db` (output gain, `-24.0` to `+30.0 dB`) and `realtek.ns_floor_db` (noise-suppression floor).
+The most common settings are `realfilter.gain_db` (output gain, `-24.0` to `+30.0 dB`) and `realfilter.ns_floor_db` (noise-suppression floor).
 For microphone boost, multi-microphone pinning, and every effect option, see [Runtime configuration](ARCHITECTURE.md#runtime-configuration).
 
 ## Clean up recordings
 
 ```bash
-rmic-process --mic raw_mic.wav --ref speaker_loopback.wav --out clean_mic.wav
+realfilter-process --mic raw_mic.wav --ref speaker_loopback.wav --out clean_mic.wav
 ```
 
 Omit `--ref` to run without echo cancellation.
-Run `rmic-process --help` for all options.
+Run `realfilter-process --help` for all options.
 
 ## Monitor your voice
 
@@ -71,15 +71,15 @@ Always use headphones; speakers cause feedback.
 For a quick test, press Ctrl+C to stop:
 
 ```bash
-pw-loopback -C realtek_mic_effects_source
+pw-loopback -C realfilter_source
 ```
 
 On systemd systems, the packaged service adds persistent toggling:
 
 ```bash
-realtek-mic-sidetone on
-realtek-mic-sidetone status
-realtek-mic-sidetone off
+realfilter-sidetone on
+realfilter-sidetone status
+realfilter-sidetone off
 ```
 
 For sink pinning and the AEC interaction, see [Sidetone details](ARCHITECTURE.md#sidetone-details).

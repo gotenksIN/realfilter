@@ -1,6 +1,6 @@
 # Project decisions
 
-Durable architectural and toolchain decisions for `realtek-mic-effects`.
+Durable architectural and toolchain decisions for `realfilter`.
 
 ## Clean-room classic DSP
 
@@ -16,7 +16,7 @@ Inspecting the Windows Realtek driver (`RltkAPOU64.dll` 11.0.6000.957, `HDX_Asro
 
 ## Dual plugin packaging over one C API
 
-- **Decision:** Ship the full HPF + AEC + NS pipeline as a PipeWire SPA `audio.aec` plugin and standalone HPF + NS as an LV2 plugin, both calling a single static C++ DSP library (`rmicdsp`) through `include/rmicdsp.h`.
+- **Decision:** Ship the full HPF + AEC + NS pipeline as a PipeWire SPA `audio.aec` plugin and standalone HPF + NS as an LV2 plugin, both calling a single static C++ DSP library (`rfdsp`) through `include/rfdsp.h`.
 - **Why:** `libpipewire-module-echo-cancel` supplies synchronized capture and playback reference streams to `audio.aec` plugins via one drop-in file. Noise suppression needs no playback reference, so LV2 makes it usable in `filter-chain` and other hosts without duplicating DSP code.
 
 ## Two-path PBFDAF AEC with GCC-PHAT and Bark OM-LSA
@@ -31,7 +31,7 @@ Inspecting the Windows Realtek driver (`RltkAPOU64.dll` 11.0.6000.957, `HDX_Asro
 
 ## Native optimization, ThinLTO, and hardening
 
-- **Decision:** Release builds enable `-march=native` (`RMIC_NATIVE_ARCH`, default `ON`), `-ffp-contract=fast`, `-fno-math-errno`, `-fno-trapping-math`, ThinLTO (`-flto=thin`), Clang CFI without `cfi-icall`, and `_FORTIFY_SOURCE=3`. All builds enable CET (`-fcf-protection=full`), zeroed stack locals, `-fstack-protector-strong`, full RELRO (`-z relro -z now`), and a non-executable stack. `-ffast-math` is prohibited.
+- **Decision:** Release builds enable `-march=native` (`RF_NATIVE_ARCH`, default `ON`), `-ffp-contract=fast`, `-fno-math-errno`, `-fno-trapping-math`, ThinLTO (`-flto=thin`), Clang CFI without `cfi-icall`, and `_FORTIFY_SOURCE=3`. All builds enable CET (`-fcf-protection=full`), zeroed stack locals, `-fstack-protector-strong`, full RELRO (`-z relro -z now`), and a non-executable stack. `-ffast-math` is prohibited.
 - **Why:** Target binaries run on the build host (x86-64 with AVX2/FMA); safe FP flags allow FMA and vectorization without `-ffast-math` reassociation or finite-math assumptions that alter DSP output. Plugins run inside long-lived audio servers, so ThinLTO + CFI + CET/RELRO/fortification limit memory-safety impact. `cfi-icall` stays disabled because plugins invoke host function pointers (e.g., `spa_log`) compiled without CFI metadata.
 
 ## Minimal symbol surface
@@ -47,4 +47,4 @@ Inspecting the Windows Realtek driver (`RltkAPOU64.dll` 11.0.6000.957, `HDX_Asro
 ## Verification without an automated test suite
 
 - **Decision:** Do not maintain an automated test suite.
-- **Why:** The WSL development environment lacks audio hardware and a running PipeWire session; verification relies on warning-free Release builds, exported-symbol and hardening checks, and offline WAV runs with `rmic-process`.
+- **Why:** The WSL development environment lacks audio hardware and a running PipeWire session; verification relies on warning-free Release builds, exported-symbol and hardening checks, and offline WAV runs with `realfilter-process`.
