@@ -9,6 +9,11 @@ on:
         description: "Existing GitHub release tag (for example v0.1.0)"
         required: true
         type: string
+      dry_run:
+        description: "Build everything, but do not upload release assets or update the AUR"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,7 +70,7 @@ jobs:
           path: source
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
           path: ci
       - name: Build Arch package
         env:
@@ -77,12 +82,19 @@ jobs:
             -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
             -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
             -v "${GITHUB_WORKSPACE}/artifacts/arch:/out" \
+            -v "${GITHUB_WORKSPACE}/artifacts/aur:/aur" \
             -e VERSION="${VERSION}" \
             archlinux:base-devel /src/ci/.github/scripts/build-arch.sh
       - uses: actions/upload-artifact@v4
         with:
           name: package-arch
           path: artifacts/arch/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aur-recipe
+          path: artifacts/aur/
+          include-hidden-files: true
           if-no-files-found: error
 
   build-debian:
@@ -97,7 +109,7 @@ jobs:
           path: source
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
           path: ci
       - uses: actions/download-artifact@v4
         with:
@@ -134,7 +146,7 @@ jobs:
           path: source
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
           path: ci
       - uses: actions/download-artifact@v4
         with:
@@ -171,7 +183,7 @@ jobs:
           path: source
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
           path: ci
       - uses: actions/download-artifact@v4
         with:
@@ -208,7 +220,7 @@ jobs:
           path: source
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
           path: ci
       - uses: actions/download-artifact@v4
         with:
@@ -245,7 +257,7 @@ jobs:
           path: source
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
           path: ci
       - name: Build Nix package
         env:
@@ -273,6 +285,7 @@ jobs:
       - build-fedora
       - build-alpine
       - build-nix
+    if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -296,3 +309,38 @@ jobs:
           fi
           ls -lh "${files[@]}"
           gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber --repo "${GITHUB_REPOSITORY}"
+
+  publish-aur:
+    needs:
+      - prepare
+      - build-arch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
+          path: ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: aur-recipe
+          path: aur-recipe
+      - name: Configure AUR SSH access
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${AUR_SSH_PRIVATE_KEY}" ]]; then
+              echo "The AUR_SSH_PRIVATE_KEY repository secret is not set." >&2
+              exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${AUR_SSH_PRIVATE_KEY}" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          # Fingerprint SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4, as published on aur.archlinux.org.
+          echo 'aur.archlinux.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuBKrPzbawxA/k2g6NcyV5jmqwJ2s+zpgZGZ7tpLIcN' > ~/.ssh/known_hosts
+      - name: Publish to the AUR
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+        run: ci/.github/scripts/publish-aur.sh aur-recipe
