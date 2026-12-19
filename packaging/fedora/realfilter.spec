@@ -2,7 +2,7 @@
 %global toolchain clang
 
 Name:           realfilter
-Version:        0.1.0
+Version:        0.2.0
 Release:        %autorelease
 Summary:        Realtek Audio Console microphone effects for PipeWire
 License:        MIT
@@ -76,5 +76,8 @@ rm -f %{buildroot}%{_pkgdocdir}/LICENSE
 %systemd_user_preun realfilter-sidetone.service
 
 %changelog
+* Sun Dec 20 2026 Omkar Chandorkar <gotenksIN@aospa.co> - 0.2.0-1
+- Rename the project, commands, plugins and config keys to realfilter
+
 * Wed Dec 16 2026 Omkar Chandorkar <gotenksIN@aospa.co> - 0.1.0-1
 - Initial package

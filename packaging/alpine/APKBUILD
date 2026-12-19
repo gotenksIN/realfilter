@@ -1,6 +1,6 @@
 # Maintainer: Omkar Chandorkar <gotenksIN@aospa.co>
 pkgname=realfilter
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=0
 pkgdesc="PipeWire SPA AEC and LV2 noise suppression for Realtek microphone arrays"
 url="https://github.com/gotenksIN/realfilter"
@@ -13,7 +13,7 @@ source="https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.g
 builddir="$srcdir/realfilter-$pkgver"
 options="!check" # no test suite
 
-# The v0.1.0 release tag does not exist yet. Create the tag first, then run
+# The v0.2.0 release tag does not exist yet. Create the tag first, then run
 # `abuild checksum` in this directory to fill in the source hash.
 sha512sums=""
 

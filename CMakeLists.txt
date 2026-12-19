@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.31)
-project(realfilter VERSION 0.1.0 LANGUAGES C CXX)
+project(realfilter VERSION 0.2.0 LANGUAGES C CXX)
 include(GNUInstallDirs)
 
 # Clang 23 is the only supported compiler. Use `cmake --preset release`.

@@ -1,6 +1,6 @@
-# The Manifest is intentionally absent: the v0.1.0 release tag does not exist
+# The Manifest is intentionally absent: the v0.2.0 release tag does not exist
 # yet. After creating the tag, run `pkgdev manifest` or
-# `ebuild realfilter-0.1.0.ebuild manifest` in this directory.
+# `ebuild realfilter-0.2.0.ebuild manifest` in this directory.
 
 EAPI=8
 
