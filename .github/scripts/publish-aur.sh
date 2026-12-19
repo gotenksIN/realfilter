@@ -18,6 +18,20 @@ grep -qx "	pkgver = ${VERSION}" "${recipe}/.SRCINFO" || {
     exit 1
 }
 
+aur_host="ssh://aur@aur.archlinux.org/"
+if [[ "${remote}" == "${aur_host}"* ]]; then
+    pkg="$(basename "${remote}" .git)"
+    repos="$(sh -c "${GIT_SSH_COMMAND:-ssh} aur@aur.archlinux.org list-repos")" || {
+        echo "Could not log in to the AUR with this SSH key." >&2
+        exit 1
+    }
+    if ! grep -qx "${pkg}" <<<"${repos// /}"; then
+        echo "The AUR account for this SSH key does not maintain ${pkg}." >&2
+        exit 1
+    fi
+    echo "The AUR account for this SSH key maintains ${pkg}."
+fi
+
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 git clone --quiet "${remote}" "${work}/aur"

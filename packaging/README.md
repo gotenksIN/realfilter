@@ -120,7 +120,7 @@ The workflow creates a source archive from the tag, runs each distribution build
 It also pushes the Arch `PKGBUILD` and `.SRCINFO` to the `realfilter` AUR package after the Arch package builds.
 The `publish-aur` job authenticates with the `AUR_SSH_PRIVATE_KEY` repository secret, an SSH private key whose public key is registered on an AUR account that maintains `realfilter`.
 It makes no AUR commit when the AUR already has the same files.
-Set the `dry_run` input of a manual run to build everything without uploading release assets or changing the AUR; the AUR job then runs `git push --dry-run`, which still checks the key's push access.
+Set the `dry_run` input of a manual run to build everything without uploading release assets or changing the AUR; the AUR job then checks that the key's AUR account maintains `realfilter` and runs `git push --dry-run`.
 It does not create tags or releases or submit packages to other distribution repositories.
 Gentoo packaging remains a manual recipe until its build is covered by the workflow.
 
