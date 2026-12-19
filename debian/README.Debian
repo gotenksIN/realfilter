@@ -1,8 +1,8 @@
-realtek-mic-effects for Debian
+realfilter for Debian
 ===============================
 
 The package installs the PipeWire SPA AEC plugin, the LV2 noise-suppression
-plugin, and the rmic-process offline WAV processor.
+plugin, and the realfilter-process offline WAV processor.
 It does not activate the example PipeWire configuration or enable the systemd
 user sidetone service.
 
@@ -11,19 +11,19 @@ To enable the example microphone effects:
   1. Copy the example drop-in configuration:
 
      CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-     install -Dm644 /usr/share/realtek-mic-effects/60-realtek-mic-effects.conf \
-       "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realtek-mic-effects.conf"
+     install -Dm644 /usr/share/realfilter/60-realfilter.conf \
+       "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
 
   2. Restart the user PipeWire services:
 
      systemctl --user restart pipewire pipewire-pulse
 
-  3. Confirm that the "Realtek Mic Effects (AEC + NS)" source exists.
+  3. Confirm that the "RealFilter (AEC + NS)" source exists.
 
 Live microphone monitoring (sidetone) is optional.
-Use realtek-mic-sidetone to start and enable the user unit, or to stop and
+Use realfilter-sidetone to start and enable the user unit, or to stop and
 disable it:
 
-    realtek-mic-sidetone on
-    realtek-mic-sidetone status
-    realtek-mic-sidetone off
+    realfilter-sidetone on
+    realfilter-sidetone status
+    realfilter-sidetone off

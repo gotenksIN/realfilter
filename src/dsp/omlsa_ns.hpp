@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-namespace rmic {
+namespace rf {
 
 // Bark-band OM-LSA (Optimally-Modified Log-Spectral Amplitude) post-filter
 // with Unbiased MMSE Noise PSD Estimation (Gerkmann & Hendriks) and
@@ -73,4 +73,4 @@ private:
     fftwf_plan plan_inv_ = nullptr;
 };
 
-} // namespace rmic
+} // namespace rf

@@ -1,8 +1,8 @@
 # Upstream CMake rejects compilers other than Clang 23.
 %global toolchain clang
 
-Name:           realtek-mic-effects
-Version:        0.1.0
+Name:           realfilter
+Version:        0.2.0
 Release:        %autorelease
 Summary:        Realtek Audio Console microphone effects for PipeWire
 License:        MIT
@@ -44,10 +44,10 @@ suppression plugin, an offline WAV processor, and a sidetone service.
     -DCMAKE_AR=llvm-ar-23 \
     -DCMAKE_RANLIB=llvm-ranlib-23 \
     -DCMAKE_LINKER_TYPE=LLD \
-    -DRMIC_NATIVE_ARCH=OFF \
-    -DRMIC_LV2_DIR=%{_libdir}/lv2 \
-    -DRMIC_SPA_PLUGIN_DIR=%{_libdir}/spa-0.2/aec \
-    -DRMIC_SYSTEMD_USER_UNIT_DIR=%{_userunitdir}
+    -DRF_NATIVE_ARCH=OFF \
+    -DRF_LV2_DIR=%{_libdir}/lv2 \
+    -DRF_SPA_PLUGIN_DIR=%{_libdir}/spa-0.2/aec \
+    -DRF_SYSTEMD_USER_UNIT_DIR=%{_userunitdir}
 
 %build
 %cmake_build
@@ -61,20 +61,23 @@ rm -f %{buildroot}%{_pkgdocdir}/LICENSE
 %license LICENSE
 %dir %{_pkgdocdir}
 %{_pkgdocdir}/README.md
-%{_libdir}/spa-0.2/aec/libspa-aec-realtek.so
-%{_libdir}/lv2/rmic_ns.lv2/
-%{_bindir}/rmic-process
-%{_bindir}/realtek-mic-sidetone
-%dir %{_datadir}/realtek-mic-effects
-%{_datadir}/realtek-mic-effects/60-realtek-mic-effects.conf
-%{_userunitdir}/realtek-mic-sidetone.service
+%{_libdir}/spa-0.2/aec/libspa-aec-realfilter.so
+%{_libdir}/lv2/realfilter_ns.lv2/
+%{_bindir}/realfilter-process
+%{_bindir}/realfilter-sidetone
+%dir %{_datadir}/realfilter
+%{_datadir}/realfilter/60-realfilter.conf
+%{_userunitdir}/realfilter-sidetone.service
 
 %post
-%systemd_user_post realtek-mic-sidetone.service
+%systemd_user_post realfilter-sidetone.service
 
 %preun
-%systemd_user_preun realtek-mic-sidetone.service
+%systemd_user_preun realfilter-sidetone.service
 
 %changelog
+* Sun Dec 20 2026 Omkar Chandorkar <gotenksIN@aospa.co> - 0.2.0-1
+- Rename the project, commands, plugins and config keys to realfilter
+
 * Wed Dec 16 2026 Omkar Chandorkar <gotenksIN@aospa.co> - 0.1.0-1
 - Initial package

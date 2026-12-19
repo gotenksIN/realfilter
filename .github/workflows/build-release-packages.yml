@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version="$(sed -n 's/^project(realtek-mic-effects VERSION \([^ ]*\).*/\1/p' source/CMakeLists.txt)"
+          version="$(sed -n 's/^project(realfilter VERSION \([^ ]*\).*/\1/p' source/CMakeLists.txt)"
           if [[ -z "${version}" ]]; then
               echo "Could not read the project version from CMakeLists.txt." >&2
               exit 1

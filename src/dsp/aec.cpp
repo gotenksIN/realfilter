@@ -7,7 +7,7 @@
 #include <cstring>
 #include <numbers>
 
-namespace rmic {
+namespace rf {
 
 namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
@@ -384,4 +384,4 @@ void TwoPathAec::process_hop(std::span<const float, kHop> rec_hop,
     hist_head_ = (hist_head_ + 1) & (kHistLen - 1);
 }
 
-} // namespace rmic
+} // namespace rf

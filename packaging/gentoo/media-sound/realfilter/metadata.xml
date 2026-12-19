@@ -6,7 +6,7 @@
 		<name>Omkar Chandorkar</name>
 	</maintainer>
 	<longdescription lang="en">
-		realtek-mic-effects provides PipeWire SPA audio.aec and LV2
+		realfilter provides PipeWire SPA audio.aec and LV2
 		noise-suppression plugins that reimplement Realtek microphone effects
 		for Linux, alongside an offline WAV processor CLI and an optional
 		systemd user sidetone service.

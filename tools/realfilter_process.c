@@ -1,4 +1,4 @@
-#include "rmicdsp.h"
+#include "rfdsp.h"
 
 #include <fcntl.h>
 #include <math.h>
@@ -89,8 +89,8 @@ int main(int argc, char **argv) {
     const char *ref_path = nullptr;
     const char *out_path = nullptr;
 
-    rmic_config_t cfg;
-    rmic_config_default(&cfg);
+    rf_config_t cfg;
+    rf_config_default(&cfg);
 
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--mic") == 0 && i + 1 < argc) {
@@ -187,7 +187,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    rmic_pipeline_t *pipe = rmic_pipeline_create(&cfg);
+    rf_pipeline_t *pipe = rf_pipeline_create(&cfg);
     if (!pipe) {
         fprintf(stderr, "Failed to create DSP pipeline\n");
         sf_close(mic_sf);
@@ -201,7 +201,7 @@ int main(int argc, char **argv) {
     float *ref_interleaved = ref_sf ? calloc((size_t)BLOCK * (size_t)ref_info.channels, sizeof(float)) : nullptr;
     if (!mic_interleaved || (ref_sf && !ref_interleaved)) {
         fprintf(stderr, "Out of memory\n");
-        rmic_pipeline_destroy(pipe);
+        rf_pipeline_destroy(pipe);
         free(mic_interleaved);
         free(ref_interleaved);
         sf_close(mic_sf);
@@ -214,7 +214,7 @@ int main(int argc, char **argv) {
     float ref_ch1[BLOCK];
     float out_mono[BLOCK];
 
-    const uint32_t latency = rmic_pipeline_latency_samples(pipe);
+    const uint32_t latency = rf_pipeline_latency_samples(pipe);
     uint32_t skip = latency;
     int exit_code = 0;
 
@@ -258,7 +258,7 @@ int main(int argc, char **argv) {
             play_ptrs[1] = (ref_info.channels >= 2) ? ref_ch1 : nullptr;
         }
 
-        rmic_pipeline_process(pipe, mic_mono, ref_sf ? play_ptrs : nullptr, out_mono, (uint32_t)n);
+        rf_pipeline_process(pipe, mic_mono, ref_sf ? play_ptrs : nullptr, out_mono, (uint32_t)n);
         if (!write_trimmed(out_sf, out_mono, n, &skip)) {
             fprintf(stderr, "Failed to write output wav: %s\n", out_path);
             exit_code = 1;
@@ -278,7 +278,7 @@ int main(int argc, char **argv) {
         uint32_t rem = latency;
         while (rem > 0) {
             const uint32_t n = (rem > (uint32_t)BLOCK) ? (uint32_t)BLOCK : rem;
-            rmic_pipeline_process(pipe, mic_mono, ref_sf ? zero_play : nullptr, out_mono, n);
+            rf_pipeline_process(pipe, mic_mono, ref_sf ? zero_play : nullptr, out_mono, n);
             if (!write_trimmed(out_sf, out_mono, (sf_count_t)n, &skip)) {
                 fprintf(stderr, "Failed to write output wav: %s\n", out_path);
                 exit_code = 1;
@@ -288,7 +288,7 @@ int main(int argc, char **argv) {
         }
     }
 
-    rmic_pipeline_destroy(pipe);
+    rf_pipeline_destroy(pipe);
     free(mic_interleaved);
     free(ref_interleaved);
     sf_close(mic_sf);

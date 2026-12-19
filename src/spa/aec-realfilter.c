@@ -3,7 +3,7 @@
  * 4th-order 100 Hz HPF + GCC-PHAT bulk delay + Two-path PBFDAF AEC + Bark OM-LSA NS.
  */
 
-#include "rmicdsp.h"
+#include "rfdsp.h"
 
 #include <errno.h>
 #include <stdlib.h>
@@ -16,7 +16,7 @@
 #include <spa/utils/names.h>
 #include <spa/utils/string.h>
 
-SPA_LOG_TOPIC_DEFINE_STATIC(log_topic, "spa.aec.realtek");
+SPA_LOG_TOPIC_DEFINE_STATIC(log_topic, "spa.aec.realfilter");
 #undef SPA_LOG_TOPIC_DEFAULT
 #define SPA_LOG_TOPIC_DEFAULT &log_topic
 
@@ -29,8 +29,8 @@ struct impl {
     struct spa_log *log;
     struct spa_hook_list hooks;
 
-    rmic_config_t cfg;
-    rmic_pipeline_t *pipe;
+    rf_config_t cfg;
+    rf_pipeline_t *pipe;
 
     uint32_t rec_channels;
     uint32_t play_channels;
@@ -45,21 +45,21 @@ static void parse_props(struct impl *impl, const struct spa_dict *args, bool run
 
     const char *v;
     float val = 0.0f;
-    if ((v = spa_dict_lookup(args, "realtek.hpf")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.hpf")) != nullptr) {
         impl->cfg.enable_hpf = spa_atob(v);
     }
-    if ((v = spa_dict_lookup(args, "realtek.aec")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.aec")) != nullptr) {
         impl->cfg.enable_aec = spa_atob(v);
     }
-    if ((v = spa_dict_lookup(args, "realtek.ns")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.ns")) != nullptr) {
         impl->cfg.enable_ns = spa_atob(v);
     }
-    if ((v = spa_dict_lookup(args, "realtek.ns_floor_db")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.ns_floor_db")) != nullptr) {
         if (spa_atof(v, &val) && val >= -48.0f && val <= 0.0f) {
             impl->cfg.ns_floor_db = val;
         }
     }
-    if ((v = spa_dict_lookup(args, "realtek.gain_db")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.gain_db")) != nullptr) {
         if (spa_atof(v, &val) && val >= -24.0f && val <= 30.0f) {
             impl->cfg.output_gain_db = val;
         }
@@ -67,20 +67,20 @@ static void parse_props(struct impl *impl, const struct spa_dict *args, bool run
 
     if (runtime_only) return;
 
-    if ((v = spa_dict_lookup(args, "realtek.hpf_hz")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.hpf_hz")) != nullptr) {
         if (spa_atof(v, &val) && val >= 20.0f && val <= 400.0f) {
             impl->cfg.hpf_cutoff_hz = val;
         }
     }
-    if ((v = spa_dict_lookup(args, "realtek.delay_est")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.delay_est")) != nullptr) {
         impl->cfg.enable_delay_est = spa_atob(v);
     }
-    if ((v = spa_dict_lookup(args, "realtek.echo_tail_ms")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.echo_tail_ms")) != nullptr) {
         if (spa_atof(v, &val) && val >= 20.0f && val <= 256.0f) {
             impl->cfg.echo_tail_ms = val;
         }
     }
-    if ((v = spa_dict_lookup(args, "realtek.echo_floor_db")) != nullptr) {
+    if ((v = spa_dict_lookup(args, "realfilter.echo_floor_db")) != nullptr) {
         if (spa_atof(v, &val) && val >= -60.0f && val <= 0.0f) {
             impl->cfg.echo_floor_db = val;
         }
@@ -108,7 +108,7 @@ static int impl_init2(void *object,
                       struct spa_audio_info_raw *play_info) {
     struct impl *impl = object;
 
-    rmic_config_default(&impl->cfg);
+    rf_config_default(&impl->cfg);
     parse_props(impl, args, false);
 
     const uint32_t rate = (rec_info && rec_info->rate > 0) ? rec_info->rate
@@ -122,23 +122,23 @@ static int impl_init2(void *object,
     impl->cfg.ref_channels = impl->play_channels >= 2 ? 2u : 1u;
 
     if (impl->pipe) {
-        rmic_pipeline_destroy(impl->pipe);
+        rf_pipeline_destroy(impl->pipe);
         impl->pipe = nullptr;
     }
-    impl->pipe = rmic_pipeline_create(&impl->cfg);
+    impl->pipe = rf_pipeline_create(&impl->cfg);
     if (!impl->pipe) {
-        spa_log_error(impl->log, "failed to create rmicdsp pipeline");
+        spa_log_error(impl->log, "failed to create rfdsp pipeline");
         return -ENOMEM;
     }
 
     /*
      * Leave aec.latency unset: PipeWire's module-echo-cancel interprets it
-     * as a required fixed blocksize, whereas rmicdsp handles arbitrary sizes.
+     * as a required fixed blocksize, whereas rfdsp handles arbitrary sizes.
      */
     impl->aec.latency = nullptr;
 
     spa_log_info(impl->log,
-                 "init realtek aec: rate=%u rec_ch=%u play_ch=%u out_ch=%u hpf=%d aec=%d ns=%d tail=%.0fms floor=%.1fdB gain=%.1fdB",
+                 "init realfilter aec: rate=%u rec_ch=%u play_ch=%u out_ch=%u hpf=%d aec=%d ns=%d tail=%.0fms floor=%.1fdB gain=%.1fdB",
                  rate, impl->rec_channels, impl->play_channels, impl->out_channels,
                  impl->cfg.enable_hpf, impl->cfg.enable_aec, impl->cfg.enable_ns,
                  impl->cfg.echo_tail_ms, impl->cfg.ns_floor_db, impl->cfg.output_gain_db);
@@ -191,7 +191,7 @@ static int impl_run(void *object,
                           ? (out[0] + offset)
                           : impl->mono_out_scratch;
 
-        rmic_pipeline_process(impl->pipe,
+        rf_pipeline_process(impl->pipe,
                               rec_mono,
                               play ? play_ptrs : nullptr,
                               out_target,
@@ -215,7 +215,7 @@ static int impl_set_props(void *object, const struct spa_dict *args) {
     struct impl *impl = object;
     parse_props(impl, args, true);
     if (impl->pipe) {
-        rmic_pipeline_set_params(impl->pipe,
+        rf_pipeline_set_params(impl->pipe,
                                  impl->cfg.enable_hpf,
                                  impl->cfg.enable_aec,
                                  impl->cfg.enable_ns,
@@ -228,7 +228,7 @@ static int impl_set_props(void *object, const struct spa_dict *args) {
 static int impl_activate(void *object) {
     struct impl *impl = object;
     if (impl->pipe) {
-        rmic_pipeline_reset(impl->pipe);
+        rf_pipeline_reset(impl->pipe);
     }
     return 0;
 }
@@ -236,7 +236,7 @@ static int impl_activate(void *object) {
 static int impl_deactivate(void *object) {
     struct impl *impl = object;
     if (impl->pipe) {
-        rmic_pipeline_reset(impl->pipe);
+        rf_pipeline_reset(impl->pipe);
     }
     return 0;
 }
@@ -267,7 +267,7 @@ static int impl_get_interface(struct spa_handle *handle, const char *type, void 
 static int impl_clear(struct spa_handle *handle) {
     struct impl *impl = (struct impl *)handle;
     if (impl->pipe) {
-        rmic_pipeline_destroy(impl->pipe);
+        rf_pipeline_destroy(impl->pipe);
         impl->pipe = nullptr;
     }
     spa_hook_list_clean(&impl->hooks);
@@ -297,13 +297,13 @@ static int impl_factory_init(const struct spa_handle_factory *factory,
     impl->log = spa_support_find(support, n_support, SPA_TYPE_INTERFACE_Log);
     spa_hook_list_init(&impl->hooks);
 
-    rmic_config_default(&impl->cfg);
+    rf_config_default(&impl->cfg);
 
     impl->aec.iface = SPA_INTERFACE_INIT(
         SPA_TYPE_INTERFACE_AUDIO_AEC,
         SPA_VERSION_AUDIO_AEC,
         &impl_aec_methods, impl);
-    impl->aec.name = "realtek";
+    impl->aec.name = "realfilter";
     impl->aec.info = nullptr;
     impl->aec.latency = nullptr;
 
@@ -328,13 +328,13 @@ static int impl_enum_interface_info(const struct spa_handle_factory *factory,
 }
 
 static const struct spa_dict_item impl_factory_info_items[] = {
-    { SPA_KEY_FACTORY_AUTHOR, "realtek-mic-effects" },
+    { SPA_KEY_FACTORY_AUTHOR, "realfilter" },
     { SPA_KEY_FACTORY_DESCRIPTION, "Clean-room Realtek-style PBFDAF AEC + OM-LSA Noise Suppression" },
 };
 
 static const struct spa_dict impl_factory_info = SPA_DICT_INIT_ARRAY(impl_factory_info_items);
 
-static const struct spa_handle_factory spa_aec_realtek_factory = {
+static const struct spa_handle_factory spa_aec_realfilter_factory = {
     SPA_VERSION_HANDLE_FACTORY,
     .name = SPA_NAME_AEC,
     .info = &impl_factory_info,
@@ -352,7 +352,7 @@ int spa_handle_factory_enum(const struct spa_handle_factory **factory, uint32_t 
 
     switch (*index) {
     case 0:
-        *factory = &spa_aec_realtek_factory;
+        *factory = &spa_aec_realfilter_factory;
         break;
     default:
         return 0;

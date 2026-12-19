@@ -36,4 +36,4 @@ The 27.04 archive has `clang-23` 23.1.5, so the shared `debian/` tree can build 
 ## Packaging metadata
 
 Use `Omkar Chandorkar <gotenksIN@aospa.co>` as the maintainer in `debian/control` and `debian/changelog`.
-Use the snapshot version `0.1.0~git20261216-1` in `debian/changelog` until an upstream release tag or orig tarball exists.
+Add a `debian/changelog` entry with the upstream release version, such as `0.2.0-1`, for each release.

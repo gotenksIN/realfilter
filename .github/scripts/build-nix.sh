@@ -10,10 +10,10 @@ git config --global --add safe.directory /work/repo || true
 
 nix --extra-experimental-features "nix-command flakes" \
     --option filter-syscalls "${NIX_FILTER_SYSCALLS:-true}" \
-    build .#realtek-mic-effects --out-link result --print-build-logs
+    build .#realfilter --out-link result --print-build-logs
 
 OUT="$(readlink -f result)"
 mkdir -p /out
-tar -czf "/out/nix-x86_64-linux-realtek-mic-effects-${VERSION}.tar.gz" \
+tar -czf "/out/nix-x86_64-linux-realfilter-${VERSION}.tar.gz" \
     -C "$(dirname "${OUT}")" "$(basename "${OUT}")"
 ls -lh /out

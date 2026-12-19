@@ -7,7 +7,7 @@
 #include <cstring>
 #include <numbers>
 
-namespace rmic {
+namespace rf {
 
 namespace {
 constexpr double kPi = std::numbers::pi;
@@ -241,4 +241,4 @@ void BulkDelayEstimator::run_gcc_phat() {
     }
 }
 
-} // namespace rmic
+} // namespace rf

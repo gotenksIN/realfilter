@@ -9,18 +9,18 @@
 }:
 
 let
-  cfg = config.services.realtek-mic-effects;
-  package = pkgs.realtek-mic-effects or (pkgs.callPackage ./package.nix { src = self; });
+  cfg = config.services.realfilter;
+  package = pkgs.realfilter or (pkgs.callPackage ./package.nix { src = self; });
 
   spaPluginDir = "${package}/lib/spa-0.2:${config.services.pipewire.package}/lib/spa-0.2";
 in
 {
-  options.services.realtek-mic-effects = {
-    enable = lib.mkEnableOption "Realtek microphone effects for PipeWire";
+  options.services.realfilter = {
+    enable = lib.mkEnableOption "RealFilter microphone effects for PipeWire";
 
     sidetone.enable = lib.mkEnableOption ''
       the declarative sidetone systemd user service.
-      Use this option instead of realtek-mic-sidetone to manage sidetone on NixOS
+      Use this option instead of realfilter-sidetone to manage sidetone on NixOS
     '';
   };
 
@@ -29,15 +29,15 @@ in
       assertions = [
         {
           assertion = !cfg.enable || config.services.pipewire.enable;
-          message = "services.realtek-mic-effects.enable requires services.pipewire.enable = true.";
+          message = "services.realfilter.enable requires services.pipewire.enable = true.";
         }
         {
           assertion = !cfg.sidetone.enable || cfg.enable;
-          message = "services.realtek-mic-effects.sidetone.enable requires services.realtek-mic-effects.enable = true.";
+          message = "services.realfilter.sidetone.enable requires services.realfilter.enable = true.";
         }
         {
           assertion = !cfg.sidetone.enable || !config.services.pipewire.systemWide;
-          message = "services.realtek-mic-effects.sidetone.enable requires services.pipewire.systemWide = false.";
+          message = "services.realfilter.sidetone.enable requires services.pipewire.systemWide = false.";
         }
       ];
     }
@@ -54,7 +54,7 @@ in
         !config.services.pipewire.systemWide
       ) spaPluginDir;
 
-      services.pipewire.extraConfig.pipewire."60-realtek-mic-effects" = {
+      services.pipewire.extraConfig.pipewire."60-realfilter" = {
         "context.modules" = [
           {
             name = "libpipewire-module-echo-cancel";
@@ -63,25 +63,25 @@ in
               "nofail"
             ];
             args = {
-              "library.name" = "aec/libspa-aec-realtek";
+              "library.name" = "aec/libspa-aec-realfilter";
               "monitor.mode" = true;
               "aec.args" = {
-                "realtek.hpf" = true;
-                "realtek.hpf_hz" = 100.0;
-                "realtek.aec" = true;
-                "realtek.delay_est" = true;
-                "realtek.echo_tail_ms" = 170.0;
-                "realtek.ns" = true;
-                "realtek.ns_floor_db" = -18.0;
-                "realtek.echo_floor_db" = -34.0;
-                "realtek.gain_db" = 0.0;
+                "realfilter.hpf" = true;
+                "realfilter.hpf_hz" = 100.0;
+                "realfilter.aec" = true;
+                "realfilter.delay_est" = true;
+                "realfilter.echo_tail_ms" = 170.0;
+                "realfilter.ns" = true;
+                "realfilter.ns_floor_db" = -18.0;
+                "realfilter.echo_floor_db" = -34.0;
+                "realfilter.gain_db" = 0.0;
               };
               "capture.props" = {
                 "node.passive" = true;
               };
               "source.props" = {
-                "node.name" = "realtek_mic_effects_source";
-                "node.description" = "Realtek Mic Effects (AEC + NS)";
+                "node.name" = "realfilter_source";
+                "node.description" = "RealFilter (AEC + NS)";
               };
             };
           }
@@ -92,7 +92,7 @@ in
     })
 
     (lib.mkIf (cfg.enable && cfg.sidetone.enable) {
-      systemd.user.services.realtek-mic-sidetone.wantedBy = [ "pipewire.service" ];
+      systemd.user.services.realfilter-sidetone.wantedBy = [ "pipewire.service" ];
     })
   ];
 }

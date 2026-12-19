@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-namespace rmic {
+namespace rf {
 
 // 4 kHz decimated GCC-PHAT bulk acoustic/buffer delay estimator.
 // Searches positive delays [0 .. max_delay_ms] where mic lags play.
@@ -78,4 +78,4 @@ private:
     int32_t confirmed_delay_ = 0;
 };
 
-} // namespace rmic
+} // namespace rf

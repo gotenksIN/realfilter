@@ -21,7 +21,7 @@ build() {
 		-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG \
 		-DCMAKE_INSTALL_PREFIX=/usr \
 		-DCMAKE_INSTALL_LIBDIR=lib \
-		-DRMIC_NATIVE_ARCH=OFF \
+		-DRF_NATIVE_ARCH=OFF \
 		-DCMAKE_C_COMPILER=clang \
 		-DCMAKE_CXX_COMPILER=clang++ \
 		-DCMAKE_AR=llvm-ar \
@@ -34,5 +34,5 @@ package() {
 	cd "$srcdir/realfilter-$pkgver"
 	DESTDIR="$pkgdir" cmake --install build
 	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-	rm -f "$pkgdir/usr/share/doc/realtek-mic-effects/LICENSE"
+	rm -f "$pkgdir/usr/share/doc/realfilter/LICENSE"
 }

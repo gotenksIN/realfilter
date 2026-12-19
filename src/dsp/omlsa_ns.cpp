@@ -7,7 +7,7 @@
 #include <cstring>
 #include <numbers>
 
-namespace rmic {
+namespace rf {
 
 namespace {
 constexpr float kPi = std::numbers::pi_v<float>;
@@ -322,4 +322,4 @@ void OmLsaPostFilter::process_hop(std::span<const float, kHop> in_hop,
     std::memset(ola_buf_.data() + kHop, 0, sizeof(float) * kHop);
 }
 
-} // namespace rmic
+} // namespace rf

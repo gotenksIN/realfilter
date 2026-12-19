@@ -1,6 +1,6 @@
-# The Manifest is intentionally absent: the v0.1.0 release tag does not exist
+# The Manifest is intentionally absent: the v0.2.0 release tag does not exist
 # yet. After creating the tag, run `pkgdev manifest` or
-# `ebuild realtek-mic-effects-0.1.0.ebuild manifest` in this directory.
+# `ebuild realfilter-0.2.0.ebuild manifest` in this directory.
 
 EAPI=8
 
@@ -47,10 +47,10 @@ src_configure() {
 	local mycmakeargs=(
 		-DCMAKE_LINKER_TYPE=LLD
 		-DCMAKE_CXX_SCAN_FOR_MODULES=OFF
-		-DRMIC_NATIVE_ARCH=OFF
-		-DRMIC_SPA_PLUGIN_DIR="$(get_libdir)/spa-0.2/aec"
-		-DRMIC_LV2_DIR="$(get_libdir)/lv2"
-		-DRMIC_SYSTEMD_USER_UNIT_DIR="$(systemd_get_userunitdir)"
+		-DRF_NATIVE_ARCH=OFF
+		-DRF_SPA_PLUGIN_DIR="$(get_libdir)/spa-0.2/aec"
+		-DRF_LV2_DIR="$(get_libdir)/lv2"
+		-DRF_SYSTEMD_USER_UNIT_DIR="$(systemd_get_userunitdir)"
 	)
 
 	cmake_src_configure

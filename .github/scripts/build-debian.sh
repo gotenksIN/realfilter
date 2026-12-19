@@ -16,5 +16,5 @@ cd "/work/realfilter-${VERSION}"
 dpkg-buildpackage -us -uc -b
 
 mkdir -p /out
-cp /work/realtek-mic-effects_*_amd64.deb /out/
+cp /work/realfilter_*_amd64.deb /out/
 ls -l /out
