@@ -94,7 +94,7 @@ CMake installs:
   GitHub then serves the tag archive as `realfilter-0.2.0.tar.gz`.
   Tagged recipes need that tag before they build.
 - **Arch:** The `realfilter` PKGBUILD downloads the `v0.2.0` tag archive and checks its SHA-256 checksum.
-  Update `pkgver` and `sha256sums` from the real tag archive for each release, and regenerate `.SRCINFO` before pushing to the AUR.
+  The release workflow sets `pkgver` and `sha256sums` from the release tag archive, regenerates `.SRCINFO`, and pushes both to the AUR.
 - **Fedora:** `Source0` points to `https://github.com/gotenksIN/realfilter/archive/v%{version}/realfilter-%{version}.tar.gz`.
   Tag `v0.2.0` must exist so GitHub serves its `realfilter-0.2.0.tar.gz` archive.
 - **Alpine:** `source` points to `https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.gz`.
@@ -117,7 +117,11 @@ CMake installs:
 You can also run it manually with `workflow_dispatch` and an existing release tag such as `v0.2.0`.
 The tag must match the project version in `CMakeLists.txt`.
 The workflow creates a source archive from the tag, runs each distribution build in a container through `.github/scripts/build-*.sh`, uploads the package artifacts, and attaches them to that release with `gh release upload`.
-It does not create tags or releases or submit packages to distribution repositories.
+It also pushes the Arch `PKGBUILD` and `.SRCINFO` to the `realfilter` AUR package after the Arch package builds.
+The `publish-aur` job authenticates with the `AUR_SSH_PRIVATE_KEY` repository secret, an SSH private key whose public key is registered on an AUR account that maintains `realfilter`.
+It makes no AUR commit when the AUR already has the same files.
+Set the `dry_run` input of a manual run to build everything without uploading release assets or changing the AUR; the AUR job then checks that the key's AUR account maintains `realfilter` and runs `git push --dry-run`.
+It does not create tags or releases or submit packages to other distribution repositories.
 Gentoo packaging remains a manual recipe until its build is covered by the workflow.
 
 ## Distribution support matrix
@@ -177,7 +181,6 @@ PipeWire plugin load, LV2 plugin load, and runtime audio tests still need a real
    Add a `debian/changelog` entry for the release version, and add `debian/watch` if wanted.
    Run `abuild checksum` for Alpine.
    Copy the Gentoo package into a local overlay and run `pkgdev manifest` or `ebuild realfilter-0.2.0.ebuild manifest`.
-   Update the Arch `pkgver` and `sha256sums` from the release archive, and regenerate `.SRCINFO` before pushing to the AUR.
 3. Build every recipe in a clean Linux x86_64 environment: Arch container, Debian/Ubuntu sbuild or pbuilder, Fedora 45 `mock`/COPR, Alpine edge chroot/container, NixOS x86_64-linux builder, or Gentoo `~amd64` environment.
    Resolve build failures before release.
 4. Run the upstream verification commands from `AGENTS.md` on Linux instead of adding a test suite.
