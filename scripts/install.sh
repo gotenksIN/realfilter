@@ -24,7 +24,7 @@ SYSTEMD_USER_DIR="${CONFIG_HOME}/systemd/user"
 echo "Installing LV2 bundle to ${LV2_USER_DIR}/realfilter_ns.lv2"
 mkdir -p "${LV2_USER_DIR}"
 rm -rf "${LV2_USER_DIR}/realfilter_ns.lv2"
-cp -r "${BUILD_DIR}/realfilter_ns.lv2" "${LV2_USER_DIR}/"
+cp -R "${BUILD_DIR}/realfilter_ns.lv2" "${LV2_USER_DIR}/"
 
 if [[ ! -e "${PW_CONF_DST}" ]]; then
     echo "Installing PipeWire config to ${PW_CONF_DST}"
