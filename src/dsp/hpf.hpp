@@ -8,6 +8,8 @@ namespace rf {
 class BiquadHpf {
 public:
     void init(uint32_t sample_rate, float cutoff_hz);
+    // Change the cutoff and keep the filter state, so audio does not jump.
+    void set_cutoff(uint32_t sample_rate, float cutoff_hz);
     void reset();
     // Filter the buffer in place.
     void process(std::span<float> buf);

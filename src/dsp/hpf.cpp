@@ -26,6 +26,11 @@ void design_hpf_biquad(double fs, double fc, double q,
 } // namespace
 
 void BiquadHpf::init(uint32_t sample_rate, float cutoff_hz) {
+    set_cutoff(sample_rate, cutoff_hz);
+    reset();
+}
+
+void BiquadHpf::set_cutoff(uint32_t sample_rate, float cutoff_hz) {
     if (sample_rate == 0 || !std::isfinite(cutoff_hz) || cutoff_hz <= 0.0f ||
         cutoff_hz >= 0.45f * static_cast<float>(sample_rate)) {
         initialized_ = false;
@@ -38,7 +43,6 @@ void BiquadHpf::init(uint32_t sample_rate, float cutoff_hz) {
     constexpr double q2 = 1.3065629648763766;
     design_hpf_biquad(fs, fc, q1, s1_.b0, s1_.b1, s1_.b2, s1_.a1, s1_.a2);
     design_hpf_biquad(fs, fc, q2, s2_.b0, s2_.b1, s2_.b2, s2_.a1, s2_.a2);
-    reset();
     initialized_ = true;
 }
 

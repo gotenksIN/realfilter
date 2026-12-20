@@ -33,6 +33,9 @@ public:
     [[nodiscard]] bool init(uint32_t sample_rate, uint32_t ref_channels, float echo_tail_ms);
     void reset();
 
+    // Change the filter length; weights are sized for kMaxPartitions, so this never allocates.
+    void set_tail_ms(float echo_tail_ms);
+
     // Update bulk delay in samples (applied to reference ring read pointer).
     void set_bulk_delay(int32_t delay_samples);
 
@@ -47,6 +50,9 @@ public:
                      float *echo_psd_out);
 
 private:
+    [[nodiscard]] uint32_t partitions_for(float echo_tail_ms) const;
+    void restart_adaptation();
+
     uint32_t sample_rate_ = 48000;
     uint32_t ref_channels_ = 2;
     uint32_t num_parts_ = 16;
@@ -61,7 +67,7 @@ private:
     std::vector<float> x_hist_;
     uint32_t hist_head_ = 0;
 
-    // Weights: [(ch * num_parts_ + p) * kBins * 2]
+    // Weights: [(ch * num_parts_ + p) * kBins * 2], sized for kMaxPartitions
     std::vector<float> w_main_;
     std::vector<float> w_shadow_;
 

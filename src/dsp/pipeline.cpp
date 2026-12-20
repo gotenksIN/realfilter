@@ -177,31 +177,50 @@ void rf_pipeline_reset(rf_pipeline_t *p) {
     p->out_count = rf_pipeline::kHop;
 }
 
-void rf_pipeline_set_params(rf_pipeline_t *p,
-                              bool enable_hpf,
-                              bool enable_aec,
-                              bool enable_ns,
-                              float ns_floor_db,
-                              float output_gain_db) {
-    if (!p) return;
-    const bool ns_reenabled = (!p->cfg.enable_ns && enable_ns);
-    p->cfg.enable_hpf = enable_hpf;
-    p->cfg.enable_aec = enable_aec;
-    p->cfg.enable_ns = enable_ns;
+void rf_pipeline_set_params(rf_pipeline_t *p, const rf_config_t *cfg) {
+    if (!p || !cfg) return;
+    rf_config_t &cur = p->cfg;
+    const bool ns_reenabled = (!cur.enable_ns && cfg->enable_ns);
+    cur.enable_hpf = cfg->enable_hpf;
+    cur.enable_aec = cfg->enable_aec;
+    cur.enable_ns = cfg->enable_ns;
     if (ns_reenabled) {
         // Clear stale STFT overlap-add history so bypassed audio is never replayed.
         p->ns.reset();
     }
 
-    const float clamped_floor = rf::clamp_finite(ns_floor_db, -48.0f, 0.0f, -18.0f);
-    const float clamped_gain = rf::clamp_finite(output_gain_db, -24.0f, 30.0f, 0.0f);
-    if (clamped_gain != p->cfg.output_gain_db) {
-        p->cfg.output_gain_db = clamped_gain;
+    if (cfg->enable_delay_est != cur.enable_delay_est) {
+        cur.enable_delay_est = cfg->enable_delay_est;
+        // Match a pipeline created with this setting: no stale estimate, or no bulk delay.
+        if (cur.enable_delay_est) {
+            p->delay_est.reset();
+        } else {
+            p->aec.set_bulk_delay(0);
+        }
+    }
+    if (cfg->hpf_cutoff_hz != cur.hpf_cutoff_hz) {
+        cur.hpf_cutoff_hz = cfg->hpf_cutoff_hz;
+        p->rec_hpf.set_cutoff(cur.sample_rate, cur.hpf_cutoff_hz);
+    }
+
+    const float clamped_tail = rf::clamp_finite(cfg->echo_tail_ms, 20.0f, 256.0f, 170.0f);
+    if (clamped_tail != cur.echo_tail_ms) {
+        cur.echo_tail_ms = clamped_tail;
+        p->aec.set_tail_ms(clamped_tail);
+    }
+
+    const float clamped_gain = rf::clamp_finite(cfg->output_gain_db, -24.0f, 30.0f, 0.0f);
+    if (clamped_gain != cur.output_gain_db) {
+        cur.output_gain_db = clamped_gain;
         p->output_gain_lin = db_to_lin(clamped_gain);
     }
-    if (clamped_floor != p->cfg.ns_floor_db) {
-        p->cfg.ns_floor_db = clamped_floor;
-        p->ns.set_floors(clamped_floor, p->cfg.echo_floor_db);
+
+    const float clamped_floor = rf::clamp_finite(cfg->ns_floor_db, -48.0f, 0.0f, -18.0f);
+    const float clamped_echo_floor = rf::clamp_finite(cfg->echo_floor_db, -60.0f, 0.0f, -34.0f);
+    if (clamped_floor != cur.ns_floor_db || clamped_echo_floor != cur.echo_floor_db) {
+        cur.ns_floor_db = clamped_floor;
+        cur.echo_floor_db = clamped_echo_floor;
+        p->ns.set_floors(clamped_floor, clamped_echo_floor);
     }
 }
 

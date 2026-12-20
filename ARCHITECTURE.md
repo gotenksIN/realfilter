@@ -141,12 +141,16 @@ The example config also exposes switches for the high-pass filter, echo cancella
 
 #### Change settings without restarting
 
-Five settings apply immediately while PipeWire runs:
+Every effect setting applies immediately while PipeWire runs:
 
 | Key | Values |
 | --- | --- |
 | `realfilter.hpf` | `true` or `false` |
+| `realfilter.hpf_hz` | `20.0` to `400.0` |
 | `realfilter.aec` | `true` or `false` |
+| `realfilter.delay_est` | `true` or `false` |
+| `realfilter.echo_tail_ms` | `20.0` to `256.0` |
+| `realfilter.echo_floor_db` | `-60.0` to `0.0` |
 | `realfilter.ns` | `true` or `false` |
 | `realfilter.ns_floor_db` | `-48.0` to `0.0` |
 | `realfilter.gain_db` | `-24.0` to `+30.0` |
@@ -161,7 +165,7 @@ PipeWire's echo-cancel module reports the current values on its capture node, `r
 Run `pw-dump realfilter_capture` and look under `Props` for the values and under `PropInfo` for their ranges.
 The plugin ignores and logs a value outside its range.
 Changes made this way last until PipeWire restarts, so also write them to `aec.args` to keep them.
-`realfilter.hpf_hz`, `realfilter.delay_est`, `realfilter.echo_tail_ms`, and `realfilter.echo_floor_db` size buffers and filters at startup, so they still need a PipeWire restart.
+A new `realfilter.echo_tail_ms` resets the echo canceller, so echo can leak through for a few seconds while it adapts again.
 
 ### Offline WAV options
 

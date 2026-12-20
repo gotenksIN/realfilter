@@ -32,17 +32,14 @@ bool TwoPathAec::init(uint32_t sample_rate, uint32_t ref_channels, float echo_ta
     sample_rate_ = sample_rate > 0 ? sample_rate : 48000;
     ref_channels_ = std::clamp(ref_channels, 1u, 2u);
 
-    const float tail_ms = clamp_finite(echo_tail_ms, 20.0f, 256.0f, 170.0f);
-    const float tail_samples = tail_ms * 0.001f * static_cast<float>(sample_rate_);
-    const uint32_t parts = static_cast<uint32_t>(std::ceil(tail_samples / static_cast<float>(kPartLen)));
-    num_parts_ = std::clamp(parts, 4u, kMaxPartitions);
+    num_parts_ = partitions_for(echo_tail_ms);
 
     ref_delay_ring_.assign(ref_channels_, std::vector<float>(kDelayRingSize, 0.0f));
     x_time_buf_.assign(ref_channels_, std::vector<float>(kFftSize, 0.0f));
 
     x_hist_.assign(ref_channels_ * kHistLen * kBins * 2, 0.0f);
-    w_main_.assign(ref_channels_ * num_parts_ * kBins * 2, 0.0f);
-    w_shadow_.assign(ref_channels_ * num_parts_ * kBins * 2, 0.0f);
+    w_main_.assign(ref_channels_ * kMaxPartitions * kBins * 2, 0.0f);
+    w_shadow_.assign(ref_channels_ * kMaxPartitions * kBins * 2, 0.0f);
     s_x_.assign(kBins, 1e-6f);
 
     e_main_.assign(kHop, 0.0f);
@@ -107,16 +104,35 @@ void TwoPathAec::reset() {
     shadow_better_count_ = 0;
 }
 
+uint32_t TwoPathAec::partitions_for(float echo_tail_ms) const {
+    const float tail_ms = clamp_finite(echo_tail_ms, 20.0f, 256.0f, 170.0f);
+    const float tail_samples = tail_ms * 0.001f * static_cast<float>(sample_rate_);
+    const uint32_t parts = static_cast<uint32_t>(std::ceil(tail_samples / static_cast<float>(kPartLen)));
+    return std::clamp(parts, 4u, kMaxPartitions);
+}
+
+void TwoPathAec::set_tail_ms(float echo_tail_ms) {
+    const uint32_t parts = partitions_for(echo_tail_ms);
+    if (parts == num_parts_) return;
+    // The weight layout depends on num_parts_, so the old weights no longer line up.
+    num_parts_ = parts;
+    restart_adaptation();
+}
+
 void TwoPathAec::set_bulk_delay(int32_t delay_samples) {
     const int32_t clamped = std::clamp(delay_samples, 0, static_cast<int32_t>(kDelayRingSize - kFftSize - 1));
     if (std::abs(clamped - bulk_delay_) > 128) {
         bulk_delay_ = clamped;
         // Re-align filter adaptation smoothly after bulk delay jump
-        std::fill(w_shadow_.begin(), w_shadow_.end(), 0.0f);
-        std::fill(w_main_.begin(), w_main_.end(), 0.0f);
-        p_m_ = p_s_ = p_d_;
-        shadow_better_count_ = 0;
+        restart_adaptation();
     }
+}
+
+void TwoPathAec::restart_adaptation() {
+    std::fill(w_shadow_.begin(), w_shadow_.end(), 0.0f);
+    std::fill(w_main_.begin(), w_main_.end(), 0.0f);
+    p_m_ = p_s_ = p_d_;
+    shadow_better_count_ = 0;
 }
 
 void TwoPathAec::process_hop(std::span<const float, kHop> rec_hop,

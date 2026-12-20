@@ -28,12 +28,16 @@ SPA_LOG_TOPIC_DEFINE_STATIC(log_topic, "spa.aec.realfilter");
 #define MAX_SCRATCH_FRAMES 16384u
 
 /*
- * Settings that rf_pipeline_set_params can change while audio runs.
+ * Settings, all of which rf_pipeline_set_params can change while audio runs.
  * Bool settings are stored as 0.0f or 1.0f.
  */
 enum live_param {
     LIVE_HPF,
+    LIVE_HPF_HZ,
     LIVE_AEC,
+    LIVE_DELAY_EST,
+    LIVE_ECHO_TAIL_MS,
+    LIVE_ECHO_FLOOR_DB,
     LIVE_NS,
     LIVE_NS_FLOOR_DB,
     LIVE_GAIN_DB,
@@ -50,7 +54,11 @@ struct live_param_info {
 
 static const struct live_param_info live_params[LIVE_COUNT] = {
     [LIVE_HPF] = { "realfilter.hpf", "High-pass filter", true, 0.0f, 1.0f },
+    [LIVE_HPF_HZ] = { "realfilter.hpf_hz", "High-pass cutoff (Hz)", false, 20.0f, 400.0f },
     [LIVE_AEC] = { "realfilter.aec", "Echo cancellation", true, 0.0f, 1.0f },
+    [LIVE_DELAY_EST] = { "realfilter.delay_est", "Delay tracking", true, 0.0f, 1.0f },
+    [LIVE_ECHO_TAIL_MS] = { "realfilter.echo_tail_ms", "Echo tail (ms)", false, 20.0f, 256.0f },
+    [LIVE_ECHO_FLOOR_DB] = { "realfilter.echo_floor_db", "Residual echo floor (dB)", false, -60.0f, 0.0f },
     [LIVE_NS] = { "realfilter.ns", "Noise suppression", true, 0.0f, 1.0f },
     [LIVE_NS_FLOOR_DB] = { "realfilter.ns_floor_db", "Noise suppression floor (dB)", false, -48.0f, 0.0f },
     [LIVE_GAIN_DB] = { "realfilter.gain_db", "Output gain (dB)", false, -24.0f, 30.0f },
@@ -81,31 +89,6 @@ struct impl {
     float mono_rec_scratch[MAX_SCRATCH_FRAMES];
     float mono_out_scratch[MAX_SCRATCH_FRAMES];
 };
-
-static void parse_init_props(struct impl *impl, const struct spa_dict *args) {
-    if (!args) return;
-
-    const char *v;
-    float val = 0.0f;
-    if ((v = spa_dict_lookup(args, "realfilter.hpf_hz")) != nullptr) {
-        if (spa_atof(v, &val) && val >= 20.0f && val <= 400.0f) {
-            impl->cfg.hpf_cutoff_hz = val;
-        }
-    }
-    if ((v = spa_dict_lookup(args, "realfilter.delay_est")) != nullptr) {
-        impl->cfg.enable_delay_est = spa_atob(v);
-    }
-    if ((v = spa_dict_lookup(args, "realfilter.echo_tail_ms")) != nullptr) {
-        if (spa_atof(v, &val) && val >= 20.0f && val <= 256.0f) {
-            impl->cfg.echo_tail_ms = val;
-        }
-    }
-    if ((v = spa_dict_lookup(args, "realfilter.echo_floor_db")) != nullptr) {
-        if (spa_atof(v, &val) && val >= -60.0f && val <= 0.0f) {
-            impl->cfg.echo_floor_db = val;
-        }
-    }
-}
 
 static float live_get(struct impl *impl, enum live_param p) {
     return atomic_load_explicit(&impl->live[p], memory_order_relaxed);
@@ -165,20 +148,28 @@ static bool live_parse_pod(enum live_param p, const struct spa_pod *pod, float *
     return false;
 }
 
-static void live_from_cfg(struct impl *impl) {
-    live_set(impl, LIVE_HPF, impl->cfg.enable_hpf ? 1.0f : 0.0f);
-    live_set(impl, LIVE_AEC, impl->cfg.enable_aec ? 1.0f : 0.0f);
-    live_set(impl, LIVE_NS, impl->cfg.enable_ns ? 1.0f : 0.0f);
-    live_set(impl, LIVE_NS_FLOOR_DB, impl->cfg.ns_floor_db);
-    live_set(impl, LIVE_GAIN_DB, impl->cfg.output_gain_db);
+static void live_from_cfg(struct impl *impl, const rf_config_t *cfg) {
+    live_set(impl, LIVE_HPF, cfg->enable_hpf ? 1.0f : 0.0f);
+    live_set(impl, LIVE_HPF_HZ, cfg->hpf_cutoff_hz);
+    live_set(impl, LIVE_AEC, cfg->enable_aec ? 1.0f : 0.0f);
+    live_set(impl, LIVE_DELAY_EST, cfg->enable_delay_est ? 1.0f : 0.0f);
+    live_set(impl, LIVE_ECHO_TAIL_MS, cfg->echo_tail_ms);
+    live_set(impl, LIVE_ECHO_FLOOR_DB, cfg->echo_floor_db);
+    live_set(impl, LIVE_NS, cfg->enable_ns ? 1.0f : 0.0f);
+    live_set(impl, LIVE_NS_FLOOR_DB, cfg->ns_floor_db);
+    live_set(impl, LIVE_GAIN_DB, cfg->output_gain_db);
 }
 
-static void cfg_from_live(struct impl *impl) {
-    impl->cfg.enable_hpf = live_get(impl, LIVE_HPF) != 0.0f;
-    impl->cfg.enable_aec = live_get(impl, LIVE_AEC) != 0.0f;
-    impl->cfg.enable_ns = live_get(impl, LIVE_NS) != 0.0f;
-    impl->cfg.ns_floor_db = live_get(impl, LIVE_NS_FLOOR_DB);
-    impl->cfg.output_gain_db = live_get(impl, LIVE_GAIN_DB);
+static void cfg_from_live(struct impl *impl, rf_config_t *cfg) {
+    cfg->enable_hpf = live_get(impl, LIVE_HPF) != 0.0f;
+    cfg->hpf_cutoff_hz = live_get(impl, LIVE_HPF_HZ);
+    cfg->enable_aec = live_get(impl, LIVE_AEC) != 0.0f;
+    cfg->enable_delay_est = live_get(impl, LIVE_DELAY_EST) != 0.0f;
+    cfg->echo_tail_ms = live_get(impl, LIVE_ECHO_TAIL_MS);
+    cfg->echo_floor_db = live_get(impl, LIVE_ECHO_FLOOR_DB);
+    cfg->enable_ns = live_get(impl, LIVE_NS) != 0.0f;
+    cfg->ns_floor_db = live_get(impl, LIVE_NS_FLOOR_DB);
+    cfg->output_gain_db = live_get(impl, LIVE_GAIN_DB);
 }
 
 static bool live_set_from_dict(struct impl *impl, const struct spa_dict *args) {
@@ -197,12 +188,9 @@ static bool live_set_from_dict(struct impl *impl, const struct spa_dict *args) {
 
 static void live_apply_pending(struct impl *impl) {
     if (!atomic_exchange_explicit(&impl->live_dirty, false, memory_order_acquire)) return;
-    rf_pipeline_set_params(impl->pipe,
-                           live_get(impl, LIVE_HPF) != 0.0f,
-                           live_get(impl, LIVE_AEC) != 0.0f,
-                           live_get(impl, LIVE_NS) != 0.0f,
-                           live_get(impl, LIVE_NS_FLOOR_DB),
-                           live_get(impl, LIVE_GAIN_DB));
+    rf_config_t cfg = {};
+    cfg_from_live(impl, &cfg);
+    rf_pipeline_set_params(impl->pipe, &cfg);
 }
 
 static int impl_add_listener(void *object,
@@ -227,10 +215,9 @@ static int impl_init2(void *object,
     struct impl *impl = object;
 
     rf_config_default(&impl->cfg);
-    parse_init_props(impl, args);
-    live_from_cfg(impl);
+    live_from_cfg(impl, &impl->cfg);
     live_set_from_dict(impl, args);
-    cfg_from_live(impl);
+    cfg_from_live(impl, &impl->cfg);
     atomic_store_explicit(&impl->live_dirty, false, memory_order_relaxed);
 
     const uint32_t rate = (rec_info && rec_info->rate > 0) ? rec_info->rate
@@ -489,7 +476,7 @@ static int impl_factory_init(const struct spa_handle_factory *factory,
     spa_hook_list_init(&impl->hooks);
 
     rf_config_default(&impl->cfg);
-    live_from_cfg(impl);
+    live_from_cfg(impl, &impl->cfg);
 
     impl->aec.iface = SPA_INTERFACE_INIT(
         SPA_TYPE_INTERFACE_AUDIO_AEC,

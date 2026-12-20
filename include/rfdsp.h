@@ -31,13 +31,12 @@ void rf_config_default(rf_config_t *cfg);
 void rf_pipeline_destroy(rf_pipeline_t *p);
 void rf_pipeline_reset(rf_pipeline_t *p);
 
-/* Update runtime parameters safely (no allocations). */
-void rf_pipeline_set_params(rf_pipeline_t *p,
-                              bool enable_hpf,
-                              bool enable_aec,
-                              bool enable_ns,
-                              float ns_floor_db,
-                              float output_gain_db);
+/*
+ * Update settings while audio runs (real-time safe, zero allocations).
+ * Ignores sample_rate and ref_channels. A new echo_tail_ms restarts
+ * echo-canceller adaptation.
+ */
+void rf_pipeline_set_params(rf_pipeline_t *p, const rf_config_t *cfg);
 
 /* Query fixed internal buffering + STFT latency in samples. */
 uint32_t rf_pipeline_latency_samples(const rf_pipeline_t *p);

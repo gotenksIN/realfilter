@@ -25,6 +25,7 @@ typedef struct {
     const float *gain_db;
     float *latency;
 
+    rf_config_t cfg;
     rf_pipeline_t *pipe;
 } RfNsLv2;
 
@@ -45,6 +46,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *descriptor,
     cfg.enable_hpf = true;
     cfg.enable_ns = true;
 
+    self->cfg = cfg;
     self->pipe = rf_pipeline_create(&cfg);
     if (!self->pipe) {
         free(self);
@@ -78,12 +80,12 @@ static void run(LV2_Handle instance, uint32_t n_samples) {
     RfNsLv2 *self = (RfNsLv2 *)instance;
     if (!self->pipe) return;
 
-    const bool hpf = self->enable_hpf ? (*self->enable_hpf >= 0.5f) : true;
-    const bool ns = self->enable_ns ? (*self->enable_ns >= 0.5f) : true;
-    const float floor_db = self->ns_floor_db ? *self->ns_floor_db : -18.0f;
-    const float gain_db = self->gain_db ? *self->gain_db : 0.0f;
+    self->cfg.enable_hpf = self->enable_hpf ? (*self->enable_hpf >= 0.5f) : true;
+    self->cfg.enable_ns = self->enable_ns ? (*self->enable_ns >= 0.5f) : true;
+    self->cfg.ns_floor_db = self->ns_floor_db ? *self->ns_floor_db : -18.0f;
+    self->cfg.output_gain_db = self->gain_db ? *self->gain_db : 0.0f;
 
-    rf_pipeline_set_params(self->pipe, hpf, false, ns, floor_db, gain_db);
+    rf_pipeline_set_params(self->pipe, &self->cfg);
 
     if (n_samples > 0 && self->in && self->out) {
         rf_pipeline_process(self->pipe, self->in, nullptr, self->out, n_samples);
