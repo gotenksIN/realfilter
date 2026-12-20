@@ -16,6 +16,10 @@ const READ_NODE: &str = "realfilter_capture";
 /// The live values, or `None` when PipeWire runs without RealFilter loaded.
 pub fn read_live() -> Result<Option<Vec<(Setting, Value)>>, String> {
     let json = run("pw-dump", &[READ_NODE])?;
+    // pw-dump prints nothing, not an empty array, when no object matches.
+    if json.trim().is_empty() {
+        return Ok(None);
+    }
     let doc = rune_json::parse(&json).map_err(|e| format!("pw-dump printed invalid JSON: {e}"))?;
     let Some(objects) = doc.root().iter_array() else {
         return Ok(None);
