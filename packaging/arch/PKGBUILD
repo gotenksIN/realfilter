@@ -7,7 +7,7 @@ pkgdesc="PipeWire AEC and noise suppression plugins with LV2, offline CLI and se
 arch=('x86_64')
 url="https://github.com/gotenksIN/realfilter"
 license=('MIT')
-depends=('fftw' 'glibc' 'libgcc' 'libsndfile' 'libpipewire' 'libstdc++' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'pipewire-audio' 'wayland')
+depends=('fftw' 'glibc' 'hicolor-icon-theme' 'libgcc' 'libsndfile' 'libpipewire' 'libstdc++' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'pipewire-audio' 'wayland')
 optdepends=('vulkan-icd-loader: GPU drawing for realfilter-gui')
 makedepends=('clang' 'lld' 'llvm' 'cmake' 'pkgconf' 'lv2')
 # realfilter-gui is a Rust binary that the release workflow builds and attaches to each release.

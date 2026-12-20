@@ -7,7 +7,7 @@ set -euxo pipefail
 sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
 pacman -Syu --noconfirm --needed \
     clang lld llvm cmake pkgconf fftw libsndfile libpipewire lv2 pipewire-audio git pacman-contrib \
-    libxcb libxkbcommon libxkbcommon-x11 wayland
+    libxcb libxkbcommon libxkbcommon-x11 wayland hicolor-icon-theme
 
 id builder >/dev/null 2>&1 || useradd -m builder
 mkdir -p /home/builder/archpkg

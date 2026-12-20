@@ -7,7 +7,7 @@ url="https://github.com/gotenksIN/realfilter"
 arch="x86_64"
 license="MIT"
 # realfilter-gui loads its Wayland, X11 and keyboard libraries with dlopen.
-depends="libxcb libxkbcommon libxkbcommon-x11 pipewire-echo-cancel pipewire-tools wayland-libs-client"
+depends="hicolor-icon-theme libxcb libxkbcommon libxkbcommon-x11 pipewire-echo-cancel pipewire-tools wayland-libs-client"
 subpackages="$pkgname-doc"
 makedepends="clang23 compiler-rt lld23 llvm23 cmake pkgconf samurai fftw-dev libsndfile-dev pipewire-dev lv2-dev"
 # realfilter-gui is a musl build that the release workflow attaches to each release.

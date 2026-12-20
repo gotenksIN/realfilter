@@ -27,6 +27,7 @@ RDEPEND="
 	dev-libs/wayland
 	x11-libs/libxcb
 	x11-libs/libxkbcommon[X]
+	x11-themes/hicolor-icon-theme
 "
 DEPEND="
 	${RDEPEND}

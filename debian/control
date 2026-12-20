@@ -27,6 +27,7 @@ Depends:
  ${misc:Depends},
  pipewire (>= 1.6),
  pipewire-bin,
+ hicolor-icon-theme,
  libwayland-client0,
  libxcb1,
  libxkbcommon0,
