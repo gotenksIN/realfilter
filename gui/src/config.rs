@@ -2,6 +2,11 @@
 //! `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf`.
 //! Saving rewrites only the value of each `realfilter.*` line, so comments and every other
 //! line stay as the user wrote them.
+//!
+//! Until the first save, the values come from the drop-in that the package installs in
+//! `pipewire/pipewire.conf.d/` under the XDG data directories. PipeWire loads drop-ins of the
+//! same name from both places, so each sets `realfilter.config` and loads its module only
+//! when that property names it. The user's copy loads last, so its value wins.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
@@ -16,26 +21,73 @@ pub fn path() -> Option<PathBuf> {
     Some(base.join("pipewire/pipewire.conf.d/60-realfilter.conf"))
 }
 
-pub fn read(path: &Path) -> io::Result<Vec<(Setting, Value)>> {
-    let text = fs::read_to_string(path)?;
-    Ok(text
-        .lines()
-        .filter_map(|line| {
-            setting_line(line).and_then(|l| Some((l.setting, l.setting.parse(l.value)?)))
-        })
-        .collect())
+const SYSTEM_MARK: &str = "realfilter.config = system";
+const USER_MARK: &str = "realfilter.config = user";
+
+/// The saved values: the user's copy when it exists, otherwise the packaged drop-in.
+/// Marks an unmarked user copy, such as one from before the packaged drop-in, so PipeWire
+/// loads only that copy.
+pub fn load(user: &Path) -> io::Result<Vec<(Setting, Value)>> {
+    if !user.exists() {
+        return Ok(values(&fs::read_to_string(system_path()?)?));
+    }
+    let text = fs::read_to_string(user)?;
+    if !text.lines().any(|l| l.trim() == USER_MARK) {
+        let marked = if text.contains(SYSTEM_MARK) {
+            text.replace(SYSTEM_MARK, USER_MARK)
+        } else {
+            format!("context.properties = {{\n    {USER_MARK}\n}}\n\n{text}")
+        };
+        replace(user, &marked)?;
+    }
+    Ok(values(&text))
 }
 
-pub fn save(path: &Path, effects: &Effects) -> io::Result<()> {
-    let text = fs::read_to_string(path)?;
+/// Saves the values to the user's copy, which it first creates from the packaged drop-in.
+pub fn save(user: &Path, effects: &Effects) -> io::Result<()> {
+    if !user.exists() {
+        let text = fs::read_to_string(system_path()?)?;
+        if let Some(dir) = user.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        replace(user, &text.replace(SYSTEM_MARK, USER_MARK))?;
+    }
+    let text = fs::read_to_string(user)?;
     let updated = rewrite(&text, effects).ok_or_else(|| {
         io::Error::new(io::ErrorKind::InvalidData, "the file has no aec.args block")
     })?;
     if updated == text {
         return Ok(());
     }
+    replace(user, &updated)
+}
+
+fn system_path() -> io::Result<PathBuf> {
+    let dirs = env::var_os("XDG_DATA_DIRS")
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+    env::split_paths(&dirs)
+        .map(|d| d.join("pipewire/pipewire.conf.d/60-realfilter.conf"))
+        .find(|p| p.is_file())
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "the packaged pipewire/pipewire.conf.d/60-realfilter.conf is in none of the XDG data directories; reinstall the realfilter package",
+            )
+        })
+}
+
+fn values(text: &str) -> Vec<(Setting, Value)> {
+    text.lines()
+        .filter_map(|line| {
+            setting_line(line).and_then(|l| Some((l.setting, l.setting.parse(l.value)?)))
+        })
+        .collect()
+}
+
+fn replace(path: &Path, text: &str) -> io::Result<()> {
     let tmp = path.with_extension("conf.tmp");
-    fs::write(&tmp, updated)?;
+    fs::write(&tmp, text)?;
     fs::rename(&tmp, path)
 }
 

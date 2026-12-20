@@ -22,11 +22,12 @@ CMake installs:
 - `realfilter-process` and `realfilter-sidetone` (installed from `scripts/sidetone.sh`) to the binary directory.
 - The systemd user unit to `lib/systemd/user`.
   Override this with `-DRF_SYSTEMD_USER_UNIT_DIR=<dir>`.
-- The example PipeWire config to `${CMAKE_INSTALL_DATADIR}/realfilter`.
+- The PipeWire drop-in `60-realfilter.conf` to `${CMAKE_INSTALL_DATADIR}/pipewire/pipewire.conf.d`.
+  PipeWire loads RealFilter from it for every user when it next starts.
 - `README.md` and `LICENSE` to the documentation directory.
 
-Packages leave the effects and the sidetone unit inactive.
-Users activate them as described in [README.md](README.md) and [INSTALLATION.md](INSTALLATION.md).
+Packages leave the sidetone unit inactive.
+Users turn it on as described in [README.md](README.md) and [INSTALLATION.md](INSTALLATION.md).
 
 ## Prerequisites
 
@@ -89,8 +90,9 @@ If your system SPA plugin directory requires root, run the `sudo install` comman
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 sudo install -Dm755 build/libspa-aec-realfilter.so \
     "$(pkg-config --variable=plugindir libspa-0.2)/aec/libspa-aec-realfilter.so"
-install -Dm644 config/60-realfilter.conf \
-    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
+mkdir -p "${CONFIG_HOME}/pipewire/pipewire.conf.d"
+sed 's/realfilter.config = system/realfilter.config = user/' config/60-realfilter.conf \
+    > "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
 mkdir -p ~/.lv2 && rm -rf ~/.lv2/realfilter_ns.lv2 && cp -r build/realfilter_ns.lv2 ~/.lv2/
 install -Dm644 config/realfilter-sidetone.service \
     "${CONFIG_HOME}/systemd/user/realfilter-sidetone.service"
@@ -100,6 +102,20 @@ systemctl --user daemon-reload
 </details>
 
 ## Runtime configuration
+
+Change settings in your user copy of the drop-in, `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf`.
+PipeWire loads drop-ins of the same name from every configuration directory and keeps them all, so each copy sets the `realfilter.config` context property and loads its module only when that property names it.
+The user copy loads last and sets `realfilter.config = user`, so PipeWire skips the module in the packaged drop-in.
+`realfilter-gui` creates the user copy when you first change a setting.
+To create it by hand, copy the packaged drop-in and change both `realfilter.config = system` lines to `realfilter.config = user`:
+
+```bash
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "${CONFIG_HOME}/pipewire/pipewire.conf.d"
+sed 's/realfilter.config = system/realfilter.config = user/' \
+    /usr/share/pipewire/pipewire.conf.d/60-realfilter.conf \
+    > "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
+```
 
 ### Microphone boost (0–30 dB)
 

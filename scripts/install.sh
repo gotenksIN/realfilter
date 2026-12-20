@@ -26,10 +26,13 @@ mkdir -p "${LV2_USER_DIR}"
 rm -rf "${LV2_USER_DIR}/realfilter_ns.lv2"
 cp -R "${BUILD_DIR}/realfilter_ns.lv2" "${LV2_USER_DIR}/"
 
+# The user copy names itself, so PipeWire skips a packaged drop-in if one is also installed.
+PW_CONF_USER="$(sed 's/realfilter.config = system/realfilter.config = user/' "${PW_CONF_SRC}")"
 if [[ ! -e "${PW_CONF_DST}" ]]; then
     echo "Installing PipeWire config to ${PW_CONF_DST}"
-    install -Dm644 "${PW_CONF_SRC}" "${PW_CONF_DST}"
-elif cmp -s "${PW_CONF_SRC}" "${PW_CONF_DST}"; then
+    mkdir -p "${PW_CONF_DIR}"
+    printf '%s\n' "${PW_CONF_USER}" > "${PW_CONF_DST}"
+elif [[ "$(cat "${PW_CONF_DST}")" == "${PW_CONF_USER}" ]]; then
     echo "PipeWire config is up to date: ${PW_CONF_DST}"
 else
     echo "Preserving existing PipeWire config: ${PW_CONF_DST}"

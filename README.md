@@ -36,22 +36,22 @@ makepkg -si
 Use the packages attached to the [latest release](https://github.com/gotenksIN/realfilter/releases) or the recipe for your distribution in `packaging/` or `debian/`.
 See [INSTALLATION.md](INSTALLATION.md) for per-distribution commands.
 
-## Enable the effects
+## Turn on the effects
 
-Packages install the plugin and tools but do not turn the effects on.
-Copy the example config, restart the user PipeWire services, and select **RealFilter (AEC + NS)** as your input:
+Packages install a PipeWire drop-in at `/usr/share/pipewire/pipewire.conf.d/60-realfilter.conf`, so PipeWire loads RealFilter for every user.
+PipeWire reads it when it starts, so log out and back in after you install, or restart PipeWire:
 
 ```bash
-CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-install -Dm644 /usr/share/realfilter/60-realfilter.conf \
-    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
 systemctl --user restart pipewire pipewire-pulse
 ```
 
+Then select **RealFilter (AEC + NS)** as your input.
+
 ## Settings
 
-The main settings live in `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf`.
-Edit `aec.args`, then restart PipeWire.
+Your settings live in `${XDG_CONFIG_HOME:-$HOME/.config}/pipewire/pipewire.conf.d/60-realfilter.conf`.
+The settings window creates this copy of the packaged drop-in when you first change a setting.
+To edit the file by hand, see [Runtime configuration](ARCHITECTURE.md#runtime-configuration).
 You can also change every effect setting while PipeWire runs; see [Change settings without restarting](ARCHITECTURE.md#change-settings-without-restarting).
 
 The most common settings are `realfilter.gain_db` (output gain, `-24.0` to `+30.0 dB`) and `realfilter.ns_floor_db` (noise-suppression floor).

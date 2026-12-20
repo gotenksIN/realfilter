@@ -2,23 +2,22 @@ realfilter for Debian
 ===============================
 
 The package installs the PipeWire SPA AEC plugin, the LV2 noise-suppression
-plugin, and the realfilter-process offline WAV processor.
-It does not activate the example PipeWire configuration or enable the systemd
-user sidetone service.
+plugin, the realfilter-process offline WAV processor, and the realfilter-gui
+settings window.
+It installs the PipeWire drop-in
+/usr/share/pipewire/pipewire.conf.d/60-realfilter.conf, so PipeWire loads
+RealFilter for every user. It does not enable the systemd user sidetone
+service.
 
-To enable the example microphone effects:
+To turn on the microphone effects:
 
-  1. Copy the example drop-in configuration:
-
-     CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-     install -Dm644 /usr/share/realfilter/60-realfilter.conf \
-       "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
-
-  2. Restart the user PipeWire services:
+  1. Log out and back in, or restart the user PipeWire services:
 
      systemctl --user restart pipewire pipewire-pulse
 
-  3. Confirm that the "RealFilter (AEC + NS)" source exists.
+  2. Select the "RealFilter (AEC + NS)" source as your input.
+
+Change the effect settings with realfilter-gui.
 
 Live microphone monitoring (sidetone) is optional.
 Use realfilter-sidetone to start and enable the user unit, or to stop and

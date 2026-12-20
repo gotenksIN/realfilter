@@ -86,25 +86,21 @@ The module leaves effects and sidetone disabled until you enable them. The relea
 
 The Gentoo ebuild remains a manual recipe in `packaging/gentoo/`. Copy the package directory into a local overlay, generate its `Manifest`, and emerge it as described in `packaging/README.md`.
 
-## Activate the PipeWire effects
+## Turn on the PipeWire effects
 
-Copy the packaged example to your user PipeWire configuration:
-
-```bash
-CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-install -Dm644 /usr/share/realfilter/60-realfilter.conf \
-    "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
-```
-
-Restart the user PipeWire services and select **RealFilter (AEC + NS)** as your input device:
+Every package except the Nix one installs the drop-in `/usr/share/pipewire/pipewire.conf.d/60-realfilter.conf`, so PipeWire loads RealFilter for every user.
+PipeWire reads it when it starts.
+After you install, log out and back in, or restart the user PipeWire services:
 
 ```bash
 systemctl --user restart pipewire pipewire-pulse
 ```
 
 On Alpine/OpenRC, restart PipeWire with OpenRC user service management instead.
+Then select **RealFilter (AEC + NS)** as your input device.
 
-Edit `aec.args` in the user config to tune DSP parameters, and pin a specific microphone in `capture.props` if needed. See [Runtime configuration](ARCHITECTURE.md#runtime-configuration) for microphone boost and multi-microphone notes.
+Change the effect settings in `realfilter-gui`.
+To tune DSP parameters by hand, or to pin a specific microphone in `capture.props`, edit your user copy as [Runtime configuration](ARCHITECTURE.md#runtime-configuration) describes. See [Runtime configuration](ARCHITECTURE.md#runtime-configuration) for microphone boost and multi-microphone notes.
 
 ## LV2 plugin
 

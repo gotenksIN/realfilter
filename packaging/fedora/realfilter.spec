@@ -79,8 +79,7 @@ rm -f %{buildroot}%{_pkgdocdir}/LICENSE
 %{_bindir}/realfilter-gui
 %{_datadir}/applications/io.github.gotenksIN.realfilter.desktop
 %{_datadir}/icons/hicolor/scalable/apps/io.github.gotenksIN.realfilter.svg
-%dir %{_datadir}/realfilter
-%{_datadir}/realfilter/60-realfilter.conf
+%{_datadir}/pipewire/pipewire.conf.d/60-realfilter.conf
 %{_userunitdir}/realfilter-sidetone.service
 
 %post

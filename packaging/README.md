@@ -63,8 +63,8 @@ CMake installs:
   CMake installs `scripts/sidetone.sh` as `realfilter-sidetone`, and Alpine removes it.
 - The systemd user unit `realfilter-sidetone.service` to `${RF_SYSTEMD_USER_UNIT_DIR}`.
   The default is `lib/systemd/user`.
-- The example config `60-realfilter.conf` to `${CMAKE_INSTALL_DATADIR}/realfilter`.
-  Packages that install under `/usr` place it at `/usr/share/realfilter/60-realfilter.conf`.
+- The PipeWire drop-in `60-realfilter.conf` to `${CMAKE_INSTALL_DATADIR}/pipewire/pipewire.conf.d`.
+  Packages that install under `/usr` place it at `/usr/share/pipewire/pipewire.conf.d/60-realfilter.conf`, where PipeWire loads it for every user.
 - `README.md` and `LICENSE` to `${CMAKE_INSTALL_DOCDIR}`.
   Arch and Fedora relocate `LICENSE` to their license directories.
 - When `RF_GUI_BINARY` names a prebuilt `realfilter-gui` binary, CMake installs it to `${CMAKE_INSTALL_BINDIR}`, its desktop entry `io.github.gotenksIN.realfilter.desktop` to `${CMAKE_INSTALL_DATADIR}/applications`, and its icon `io.github.gotenksIN.realfilter.svg` to `${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps`.
@@ -86,18 +86,12 @@ CMake installs:
 
 ### Activation and sidetone
 
-- No package activates a drop-in at `~/.config/pipewire/pipewire.conf.d/60-realfilter.conf` or `/usr/share/pipewire/pipewire.conf.d/`.
-  The NixOS module generates its PipeWire drop-in only when `services.realfilter.enable` is true.
-- On Arch, Debian, Ubuntu, Fedora, and Gentoo, copy the example and restart your user PipeWire services:
-
-  ```bash
-  CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-  install -Dm644 /usr/share/realfilter/60-realfilter.conf \
-      "${CONFIG_HOME}/pipewire/pipewire.conf.d/60-realfilter.conf"
-  systemctl --user restart pipewire pipewire-pulse
-  ```
-
-  On Alpine, copy the same example and restart PipeWire through OpenRC user services instead.
+- On Arch, Debian, Ubuntu, Fedora, Alpine, and Gentoo, the package activates RealFilter through its drop-in in `/usr/share/pipewire/pipewire.conf.d/`.
+  PipeWire loads it at its next start, so users log out and back in, or restart their user PipeWire services.
+  No package restarts PipeWire, because that would cut the audio of every logged-in user.
+- The NixOS module generates the same drop-in in `/etc/pipewire/pipewire.conf.d/` only when `services.realfilter.enable` is true.
+- `realfilter-gui` saves settings to a user copy in `~/.config/pipewire/pipewire.conf.d/`.
+  The copy sets the `realfilter.config` context property to `user`, and each drop-in loads its module only when that property names it, so PipeWire never loads RealFilter twice.
 - On Arch, Debian, Ubuntu, Fedora, and Gentoo, the packaged systemd user unit stays disabled until the user runs `realfilter-sidetone on`.
   On NixOS, set `services.realfilter.sidetone.enable = true` instead.
   On Alpine, use the one-off `pw-loopback -C realfilter_source` command because the package omits the sidetone unit and wrapper.

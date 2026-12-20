@@ -44,6 +44,8 @@ in
 
     (lib.mkIf cfg.enable {
       environment.systemPackages = [ package ];
+      # realfilter-gui copies the packaged drop-in from here before its first save.
+      environment.pathsToLink = [ "/share/pipewire" ];
 
       systemd.packages = [ package ];
 
@@ -54,7 +56,11 @@ in
         !config.services.pipewire.systemWide
       ) spaPluginDir;
 
+      # Matches config/60-realfilter.conf, so a copy that realfilter-gui saves replaces this one.
       services.pipewire.extraConfig.pipewire."60-realfilter" = {
+        "context.properties" = {
+          "realfilter.config" = "system";
+        };
         "context.modules" = [
           {
             name = "libpipewire-module-echo-cancel";
@@ -62,6 +68,7 @@ in
               "ifexists"
               "nofail"
             ];
+            condition = [ { "realfilter.config" = "system"; } ];
             args = {
               "library.name" = "aec/libspa-aec-realfilter";
               "monitor.mode" = true;

@@ -205,7 +205,7 @@ install(FILES config/realfilter-sidetone.service
     DESTINATION "${RF_SYSTEMD_USER_UNIT_DIR}"
 )
 install(FILES config/60-realfilter.conf
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/realfilter"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/pipewire/pipewire.conf.d"
 )
 install(FILES README.md LICENSE
     DESTINATION "${CMAKE_INSTALL_DOCDIR}"

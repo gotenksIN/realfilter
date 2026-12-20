@@ -89,15 +89,9 @@ impl App {
             );
             return;
         };
-        match config::read(path) {
+        match config::load(path) {
             Ok(values) => self.effects.merge(values),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                self.notice = Some(format!(
-                    "RealFilter's PipeWire config is not installed, so settings cannot be saved. Install it at {} as the README describes.",
-                    path.display()
-                ));
-            }
-            Err(e) => self.notice = Some(format!("Could not read {}: {e}", path.display())),
+            Err(e) => self.notice = Some(format!("Could not read RealFilter's settings: {e}")),
         }
     }
 
