@@ -57,6 +57,17 @@ You can also change every effect setting while PipeWire runs; see [Change settin
 The most common settings are `realfilter.gain_db` (output gain, `-24.0` to `+30.0 dB`) and `realfilter.ns_floor_db` (noise-suppression floor).
 For microphone boost, multi-microphone pinning, and every effect option, see [Runtime configuration](ARCHITECTURE.md#runtime-configuration).
 
+### Settings window
+
+The `gui/` folder holds a settings window for the effect settings.
+It applies every change right away and saves it to `60-realfilter.conf`.
+Build and run it from a source checkout with Rust and `rustup`:
+
+```bash
+cd gui
+cargo run --release
+```
+
 ## Clean up recordings
 
 ```bash

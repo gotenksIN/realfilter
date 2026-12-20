@@ -1,0 +1,13 @@
+[package]
+name = "realfilter-gui"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "Settings window for RealFilter"
+publish = false
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "b03ba284b65cbc68a672bc4450e23e543332838b" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "b03ba284b65cbc68a672bc4450e23e543332838b", default-features = false }
+rune-theme-opencode = { git = "https://github.com/anomalyco/rune", rev = "b03ba284b65cbc68a672bc4450e23e543332838b" }
+rune-json = { git = "https://github.com/anomalyco/rune", rev = "b03ba284b65cbc68a672bc4450e23e543332838b" }
