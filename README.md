@@ -23,6 +23,9 @@ yay -S realfilter
 # or: paru -S realfilter
 ```
 
+To skip the build, install [`realfilter-bin`](https://aur.archlinux.org/packages/realfilter-bin) instead.
+It installs the Arch package from the GitHub release.
+
 Or build it manually:
 
 ```bash

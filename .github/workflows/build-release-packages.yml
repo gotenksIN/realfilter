@@ -380,7 +380,13 @@ jobs:
     needs:
       - prepare
       - build-arch
+      - publish-release
+    # The recipes download release assets, so publish them only after the assets are uploaded.
+    if: ${{ !cancelled() && needs.build-arch.result == 'success' && (needs.publish-release.result == 'success' || inputs.dry_run) }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [realfilter, realfilter-bin]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -408,5 +414,6 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          AUR_REMOTE: ssh://aur@aur.archlinux.org/${{ matrix.package }}.git
           GIT_SSH_COMMAND: ssh -i ~/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
-        run: ci/.github/scripts/publish-aur.sh aur-recipe
+        run: ci/.github/scripts/publish-aur.sh "aur-recipe/${{ matrix.package }}"

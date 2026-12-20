@@ -21,7 +21,19 @@ chown -R builder:builder /home/builder/archpkg
 
 su - builder -c 'cd /home/builder/archpkg && updpkgsums && makepkg --printsrcinfo > .SRCINFO && makepkg -f --noconfirm'
 
-mkdir -p /out /aur
+# realfilter-bin repacks the package built above, which the release workflow attaches to the release.
+pkgrel="$(sed -n 's/^pkgrel=//p' /home/builder/archpkg/PKGBUILD)"
+pkg="realfilter-${VERSION}-${pkgrel}-x86_64.pkg.tar.zst"
+mkdir -p /home/builder/archbin
+cp /src/repo/packaging/arch-bin/PKGBUILD /home/builder/archbin/PKGBUILD
+cp "/home/builder/archpkg/${pkg}" /home/builder/archbin/
+sed -i -e "s/^pkgver=.*/pkgver=${VERSION}/" -e "s/^_srcrel=.*/_srcrel=${pkgrel}/" /home/builder/archbin/PKGBUILD
+chown -R builder:builder /home/builder/archbin
+
+su - builder -c 'cd /home/builder/archbin && updpkgsums && makepkg --printsrcinfo > .SRCINFO && makepkg -f --noconfirm'
+
+mkdir -p /out /aur/realfilter /aur/realfilter-bin
 cp /home/builder/archpkg/realfilter-*.pkg.tar.zst /out/
-cp /home/builder/archpkg/PKGBUILD /home/builder/archpkg/.SRCINFO /aur/
-ls -lA /out /aur
+cp /home/builder/archpkg/PKGBUILD /home/builder/archpkg/.SRCINFO /aur/realfilter/
+cp /home/builder/archbin/PKGBUILD /home/builder/archbin/.SRCINFO /aur/realfilter-bin/
+ls -lAR /out /aur

@@ -13,6 +13,7 @@ The recipes use it in `debian/control`, `debian/changelog`, the Arch and Alpine 
 ## Included recipes
 
 - **Arch:** `packaging/arch/PKGBUILD` builds the `realfilter` package from the tagged source archive for the AUR.
+  `packaging/arch-bin/PKGBUILD` is the `realfilter-bin` AUR package, which installs the Arch package from the GitHub release.
 - **Debian and Ubuntu:** The shared top-level `debian/` tree targets Debian unstable/testing.
   Ubuntu uses the same tree.
   Read `packaging/ubuntu/README.md` before building for an Ubuntu series.
@@ -106,6 +107,8 @@ CMake installs:
 - **Arch:** The `realfilter` PKGBUILD downloads the `v0.3.1` tag archive and the `realfilter-gui` release binary, and checks their SHA-256 checksums.
   The committed recipe holds `SKIP` for the GUI binary, which does not exist before its release.
   The release workflow sets `pkgver` and `sha256sums` from the release tag archive and the binary it builds, regenerates `.SRCINFO`, and pushes both to the AUR.
+- **Arch (`realfilter-bin`):** The PKGBUILD downloads the `realfilter-<version>-<pkgrel>-x86_64.pkg.tar.zst` release asset.
+  The committed recipe holds `SKIP`; the release workflow sets `pkgver`, `_srcrel`, and the checksum from the Arch package it builds.
 - **Fedora:** `Source0` points to `https://github.com/gotenksIN/realfilter/archive/v%{version}/realfilter-%{version}.tar.gz`.
   Tag `v0.3.1` must exist so GitHub serves its `realfilter-0.3.1.tar.gz` archive.
 - **Alpine:** `source` points to `https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.gz`.
@@ -128,10 +131,11 @@ CMake installs:
 You can also run it manually with `workflow_dispatch` and an existing release tag such as `v0.3.1`.
 The tag must match the project version in `CMakeLists.txt`, and `gui/Cargo.toml` must carry the same version.
 The workflow creates a source archive from the tag, builds the `realfilter-gui` binaries with `.github/scripts/build-gui.sh`, runs each distribution build in a container through `.github/scripts/build-*.sh`, uploads the package artifacts, and attaches them and the GUI binaries to that release with `gh release upload`.
-It also pushes the Arch `PKGBUILD` and `.SRCINFO` to the `realfilter` AUR package after the Arch package builds.
-The `publish-aur` job authenticates with the `AUR_SSH_PRIVATE_KEY` repository secret, an SSH private key whose public key is registered on an AUR account that maintains `realfilter`.
+After it attaches the assets, it pushes the `PKGBUILD` and `.SRCINFO` of the `realfilter` and `realfilter-bin` AUR packages.
+The Arch build job builds `realfilter-bin` from the Arch package it just built, and takes its checksum from that file.
+The `publish-aur` job authenticates with the `AUR_SSH_PRIVATE_KEY` repository secret, an SSH private key whose public key is registered on an AUR account that maintains both packages.
 It makes no AUR commit when the AUR already has the same files.
-Set the `dry_run` input of a manual run to build everything without uploading release assets or changing the AUR; the AUR job then checks that the key's AUR account maintains `realfilter` and runs `git push --dry-run`.
+Set the `dry_run` input of a manual run to build everything without uploading release assets or changing the AUR; the AUR job then checks that the key's AUR account maintains each package and runs `git push --dry-run`.
 It does not create tags or releases or submit packages to other distribution repositories.
 Gentoo packaging remains a manual recipe until its build is covered by the workflow.
 

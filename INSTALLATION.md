@@ -35,7 +35,18 @@ makepkg -si
 ```
 
 Install Arch packages from the AUR instead of the GitHub release assets.
-The AUR package is source-based: `makepkg` downloads the tagged source archive and builds the package on your machine. It does not ship a prebuilt binary.
+The `realfilter` AUR package builds the plugins and `realfilter-process` on your machine from the tagged source archive.
+It downloads the prebuilt `realfilter-gui` binary from the GitHub release.
+
+To skip the build, install [`realfilter-bin`](https://aur.archlinux.org/packages/realfilter-bin) instead:
+
+```bash
+yay -S realfilter-bin
+# or: paru -S realfilter-bin
+```
+
+`realfilter-bin` installs the files of the Arch package that the release workflow builds and attaches to the GitHub release.
+It conflicts with `realfilter`, so install only one of them.
 Do not install the optional `-debug` package unless you need debugging symbols.
 
 ### Debian and Ubuntu

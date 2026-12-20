@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: publish-aur.sh <recipe-dir>
-# Pushes PKGBUILD and .SRCINFO from <recipe-dir> to the AUR package repository.
+# Pushes PKGBUILD and .SRCINFO from <recipe-dir> to an AUR package repository.
 # Env: VERSION (required), AUR_REMOTE, DRY_RUN=true to stop before updating the remote.
 set -euo pipefail
 
@@ -8,6 +8,7 @@ set -euo pipefail
 recipe="$(cd "$1" && pwd)"
 remote="${AUR_REMOTE:-ssh://aur@aur.archlinux.org/realfilter.git}"
 dry_run="${DRY_RUN:-false}"
+pkg="$(basename "${remote}" .git)"
 
 grep -qx "pkgver=${VERSION}" "${recipe}/PKGBUILD" || {
     echo "PKGBUILD does not set pkgver=${VERSION}." >&2
@@ -20,7 +21,6 @@ grep -qx "	pkgver = ${VERSION}" "${recipe}/.SRCINFO" || {
 
 aur_host="ssh://aur@aur.archlinux.org/"
 if [[ "${remote}" == "${aur_host}"* ]]; then
-    pkg="$(basename "${remote}" .git)"
     repos="$(sh -c "${GIT_SSH_COMMAND:-ssh} aur@aur.archlinux.org list-repos")" || {
         echo "Could not log in to the AUR with this SSH key." >&2
         exit 1
@@ -42,7 +42,7 @@ cp "${recipe}/PKGBUILD" "${recipe}/.SRCINFO" .
 git add PKGBUILD .SRCINFO
 
 if git diff --cached --quiet; then
-    echo "AUR already has realfilter ${VERSION}."
+    echo "AUR already has ${pkg} ${VERSION}."
 else
     git commit --quiet -m "Update to ${VERSION}"
     git show --stat --format='%h %s' HEAD
@@ -60,4 +60,4 @@ if [[ "${remote_head}" != "$(git rev-parse HEAD)" ]]; then
     echo "AUR master is ${remote_head}, expected $(git rev-parse HEAD)." >&2
     exit 1
 fi
-echo "AUR master is $(git rev-parse --short HEAD) with realfilter ${VERSION}."
+echo "AUR master is $(git rev-parse --short HEAD) with ${pkg} ${VERSION}."
