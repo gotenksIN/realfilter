@@ -14,7 +14,7 @@
 
 llvmPackages_23.stdenv.mkDerivation {
   pname = "realfilter";
-  version = "0.3.0";
+  version = "0.3.1";
 
   inherit src;
 

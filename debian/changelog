@@ -1,3 +1,11 @@
+realfilter (0.3.1-1) unstable; urgency=medium
+
+  * Load RealFilter for every user through a system PipeWire drop-in.
+  * Show Not loaded instead of Cannot reach PipeWire when RealFilter is not
+    loaded.
+
+ -- Omkar Chandorkar <gotenksIN@aospa.co>  Sun, 20 Dec 2026 09:25:47 +0530
+
 realfilter (0.3.0-1) unstable; urgency=medium
 
   * Change every effect setting while PipeWire runs.

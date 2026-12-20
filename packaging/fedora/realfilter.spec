@@ -2,7 +2,7 @@
 %global toolchain clang
 
 Name:           realfilter
-Version:        0.3.0
+Version:        0.3.1
 Release:        %autorelease
 Summary:        Realtek Audio Console microphone effects for PipeWire
 License:        MIT
@@ -89,6 +89,10 @@ rm -f %{buildroot}%{_pkgdocdir}/LICENSE
 %systemd_user_preun realfilter-sidetone.service
 
 %changelog
+* Sun Dec 20 2026 Omkar Chandorkar <gotenksIN@aospa.co> - 0.3.1-1
+- Load RealFilter for every user through a system PipeWire drop-in
+- Show Not loaded instead of Cannot reach PipeWire when RealFilter is not loaded
+
 * Sun Dec 20 2026 Omkar Chandorkar <gotenksIN@aospa.co> - 0.3.0-1
 - Change every effect setting while PipeWire runs
 - Add the realfilter-gui settings window
