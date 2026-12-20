@@ -13,6 +13,8 @@ apt-get install -y -qq --no-install-recommends \
 mkdir -p /work
 tar -xzf "/src/dist/realfilter-${VERSION}.tar.gz" -C /work
 cd "/work/realfilter-${VERSION}"
+# debian/rules installs the prebuilt settings window from the tree root.
+install -m 755 "/src/dist/realfilter-gui-${VERSION}-x86_64-linux-gnu" realfilter-gui
 dpkg-buildpackage -us -uc -b
 
 mkdir -p /out

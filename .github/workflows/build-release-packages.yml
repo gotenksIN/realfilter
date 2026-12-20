@@ -46,6 +46,11 @@ jobs:
               echo "Release tag ${RELEASE_TAG} does not match project version v${version}." >&2
               exit 1
           fi
+          gui_version="$(sed -n 's/^version = "\(.*\)"/\1/p' source/gui/Cargo.toml)"
+          if [[ "${gui_version}" != "${version}" ]]; then
+              echo "gui/Cargo.toml version ${gui_version} does not match project version ${version}." >&2
+              exit 1
+          fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           mkdir -p dist
           git -C source archive --format=tar.gz \
@@ -58,8 +63,47 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  build-arch:
+  build-gui:
     needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          # Ubuntu 26.04 has the oldest glibc of the glibc targets, so its build runs on all of them.
+          - libc: gnu
+            image: ubuntu:26.04
+          - libc: musl
+            image: alpine:edge
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
+          path: ci
+      - name: Build realfilter-gui
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/gui
+          docker run --rm --platform linux/amd64 \
+            -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
+            -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
+            -v "${GITHUB_WORKSPACE}/artifacts/gui:/out" \
+            -e VERSION="${VERSION}" \
+            "${{ matrix.image }}" sh /src/ci/.github/scripts/build-gui.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-gui-${{ matrix.libc }}
+          path: artifacts/gui/*
+          if-no-files-found: error
+
+  build-arch:
+    needs: [prepare, build-gui]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -72,6 +116,10 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
           path: ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-gui-gnu
+          path: dist
       - name: Build Arch package
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -81,6 +129,7 @@ jobs:
           docker run --rm --platform linux/amd64 \
             -v "${GITHUB_WORKSPACE}/source:/src/repo:ro" \
             -v "${GITHUB_WORKSPACE}/ci:/src/ci:ro" \
+            -v "${GITHUB_WORKSPACE}/dist:/src/dist:ro" \
             -v "${GITHUB_WORKSPACE}/artifacts/arch:/out" \
             -v "${GITHUB_WORKSPACE}/artifacts/aur:/aur" \
             -e VERSION="${VERSION}" \
@@ -98,7 +147,7 @@ jobs:
           if-no-files-found: error
 
   build-debian:
-    needs: prepare
+    needs: [prepare, build-gui]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -114,6 +163,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: source-archive
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-gui-gnu
           path: dist
       - name: Build Debian package
         env:
@@ -135,7 +188,7 @@ jobs:
           if-no-files-found: error
 
   build-ubuntu-2604:
-    needs: prepare
+    needs: [prepare, build-gui]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -151,6 +204,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: source-archive
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-gui-gnu
           path: dist
       - name: Build Ubuntu 26.04 package
         env:
@@ -172,7 +229,7 @@ jobs:
           if-no-files-found: error
 
   build-fedora:
-    needs: prepare
+    needs: [prepare, build-gui]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -188,6 +245,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: source-archive
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-gui-gnu
           path: dist
       - name: Build Fedora package
         env:
@@ -209,7 +270,7 @@ jobs:
           if-no-files-found: error
 
   build-alpine:
-    needs: prepare
+    needs: [prepare, build-gui]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -225,6 +286,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: source-archive
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-gui-musl
           path: dist
       - name: Build Alpine package
         env:
@@ -279,6 +344,7 @@ jobs:
 
   publish-release:
     needs:
+      - build-gui
       - build-arch
       - build-debian
       - build-ubuntu-2604

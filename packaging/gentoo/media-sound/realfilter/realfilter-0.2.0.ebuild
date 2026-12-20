@@ -6,11 +6,14 @@ EAPI=8
 
 CMAKE_BUILD_TYPE=Release
 
-inherit cmake systemd
+inherit cmake systemd xdg
 
 DESCRIPTION="PipeWire SPA AEC and LV2 noise suppression for Realtek microphone arrays"
 HOMEPAGE="https://github.com/gotenksIN/realfilter"
-SRC_URI="https://github.com/gotenksIN/realfilter/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz"
+SRC_URI="
+	https://github.com/gotenksIN/realfilter/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz
+	https://github.com/gotenksIN/realfilter/releases/download/v${PV}/realfilter-gui-${PV}-x86_64-linux-gnu -> realfilter-gui-${PV}
+"
 S="${WORKDIR}/realfilter-${PV}"
 
 LICENSE="MIT"
@@ -21,11 +24,17 @@ RDEPEND="
 	sci-libs/fftw:3.0=[threads]
 	media-libs/libsndfile
 	>=media-video/pipewire-1.6:=
+	dev-libs/wayland
+	x11-libs/libxcb
+	x11-libs/libxkbcommon[X]
 "
 DEPEND="
 	${RDEPEND}
 	media-libs/lv2
 "
+# realfilter-gui is prebuilt by the release workflow from gui/.
+QA_PREBUILT="usr/bin/realfilter-gui"
+
 BDEPEND="
 	>=dev-build/cmake-3.31
 	virtual/pkgconfig
@@ -51,6 +60,7 @@ src_configure() {
 		-DRF_SPA_PLUGIN_DIR="$(get_libdir)/spa-0.2/aec"
 		-DRF_LV2_DIR="$(get_libdir)/lv2"
 		-DRF_SYSTEMD_USER_UNIT_DIR="$(systemd_get_userunitdir)"
+		-DRF_GUI_BINARY="${DISTDIR}/realfilter-gui-${PV}"
 	)
 
 	cmake_src_configure

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RealFilter
+GenericName=Microphone Effects
+Comment=Change noise suppression, echo cancellation and other microphone effects
+Exec=realfilter-gui
+Icon=io.github.gotenksIN.realfilter
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=microphone;noise;echo;PipeWire;
+StartupWMClass=io.github.gotenksIN.realfilter

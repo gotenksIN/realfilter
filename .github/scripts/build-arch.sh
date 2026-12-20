@@ -6,11 +6,14 @@ set -euxo pipefail
 # Pacman's user-namespace sandbox is unavailable in some container emulators.
 sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
 pacman -Syu --noconfirm --needed \
-    clang lld llvm cmake pkgconf fftw libsndfile libpipewire lv2 pipewire-audio git pacman-contrib
+    clang lld llvm cmake pkgconf fftw libsndfile libpipewire lv2 pipewire-audio git pacman-contrib \
+    libxcb libxkbcommon libxkbcommon-x11 wayland
 
 id builder >/dev/null 2>&1 || useradd -m builder
 mkdir -p /home/builder/archpkg
 cp /src/repo/packaging/arch/PKGBUILD /home/builder/archpkg/PKGBUILD
+# makepkg uses this file instead of downloading the release asset, which may not be uploaded yet.
+cp "/src/dist/realfilter-gui-${VERSION}-x86_64-linux-gnu" "/home/builder/archpkg/realfilter-gui-${VERSION}"
 # The tagged PKGBUILD cannot pin the checksum of its own tag archive, so take the
 # version from the release and the checksum from the archive GitHub serves.
 sed -i "s/^pkgver=.*/pkgver=${VERSION}/" /home/builder/archpkg/PKGBUILD

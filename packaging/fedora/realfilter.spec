@@ -8,6 +8,8 @@ Summary:        Realtek Audio Console microphone effects for PipeWire
 License:        MIT
 URL:            https://github.com/gotenksIN/realfilter
 Source0:        https://github.com/gotenksIN/realfilter/archive/v%{version}/realfilter-%{version}.tar.gz
+# Prebuilt by the release workflow from gui/ with the Rust toolchain it pins.
+Source1:        https://github.com/gotenksIN/realfilter/releases/download/v%{version}/realfilter-gui-%{version}-x86_64-linux-gnu
 ExclusiveArch:  x86_64
 
 BuildRequires:  cmake
@@ -24,12 +26,20 @@ BuildRequires:  systemd-rpm-macros
 
 Requires:       pipewire >= 1.6
 Requires:       pipewire-utils
+# realfilter-gui loads these with dlopen, so RPM cannot detect them.
+Requires:       libwayland-client
+Requires:       libxcb
+Requires:       libxkbcommon
+Requires:       libxkbcommon-x11
 Requires:       systemd
+# Owns the hicolor icon directories.
+Requires:       hicolor-icon-theme
 
 %description
 A clean-room Linux port of the Realtek Audio Console microphone effects
 for PipeWire. It provides a PipeWire SPA audio.aec plugin, an LV2 noise
-suppression plugin, an offline WAV processor, and a sidetone service.
+suppression plugin, an offline WAV processor, a settings window, and a
+sidetone service.
 
 %prep
 %autosetup -n realfilter-%{version}
@@ -47,7 +57,8 @@ suppression plugin, an offline WAV processor, and a sidetone service.
     -DRF_NATIVE_ARCH=OFF \
     -DRF_LV2_DIR=%{_libdir}/lv2 \
     -DRF_SPA_PLUGIN_DIR=%{_libdir}/spa-0.2/aec \
-    -DRF_SYSTEMD_USER_UNIT_DIR=%{_userunitdir}
+    -DRF_SYSTEMD_USER_UNIT_DIR=%{_userunitdir} \
+    -DRF_GUI_BINARY=%{SOURCE1}
 
 %build
 %cmake_build
@@ -65,6 +76,9 @@ rm -f %{buildroot}%{_pkgdocdir}/LICENSE
 %{_libdir}/lv2/realfilter_ns.lv2/
 %{_bindir}/realfilter-process
 %{_bindir}/realfilter-sidetone
+%{_bindir}/realfilter-gui
+%{_datadir}/applications/io.github.gotenksIN.realfilter.desktop
+%{_datadir}/icons/hicolor/scalable/apps/io.github.gotenksIN.realfilter.svg
 %dir %{_datadir}/realfilter
 %{_datadir}/realfilter/60-realfilter.conf
 %{_userunitdir}/realfilter-sidetone.service

@@ -8,6 +8,7 @@
   libsndfile,
   pipewire,
   lv2,
+  realfilter-gui,
   src,
 }:
 
@@ -45,6 +46,7 @@ llvmPackages_23.stdenv.mkDerivation {
     "-DRF_NATIVE_ARCH=OFF"
     "-DRF_SPA_PLUGIN_DIR=${placeholder "out"}/lib/spa-0.2/aec"
     "-DRF_LV2_DIR=lib/lv2"
+    "-DRF_GUI_BINARY=${lib.getExe realfilter-gui}"
   ];
 
   postPatch = ''

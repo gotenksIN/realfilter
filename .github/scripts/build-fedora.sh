@@ -11,6 +11,7 @@ dnf install -y --setopt=install_weak_deps=False \
 TOP="/work/rpmbuild"
 mkdir -p "${TOP}"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
 cp "/src/dist/realfilter-${VERSION}.tar.gz" "${TOP}/SOURCES/realfilter-${VERSION}.tar.gz"
+cp "/src/dist/realfilter-gui-${VERSION}-x86_64-linux-gnu" "${TOP}/SOURCES/"
 
 rpmbuild -ba --define "_topdir ${TOP}" /src/repo/packaging/fedora/realfilter.spec
 

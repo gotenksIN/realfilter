@@ -6,10 +6,14 @@ pkgdesc="PipeWire SPA AEC and LV2 noise suppression for Realtek microphone array
 url="https://github.com/gotenksIN/realfilter"
 arch="x86_64"
 license="MIT"
-depends="pipewire-echo-cancel pipewire-tools"
+# realfilter-gui loads its Wayland, X11 and keyboard libraries with dlopen.
+depends="libxcb libxkbcommon libxkbcommon-x11 pipewire-echo-cancel pipewire-tools wayland-libs-client"
 subpackages="$pkgname-doc"
 makedepends="clang23 compiler-rt lld23 llvm23 cmake pkgconf samurai fftw-dev libsndfile-dev pipewire-dev lv2-dev"
-source="https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.gz"
+# realfilter-gui is a musl build that the release workflow attaches to each release.
+source="https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.gz
+	realfilter-gui-$pkgver::https://github.com/gotenksIN/realfilter/releases/download/v$pkgver/realfilter-gui-$pkgver-x86_64-linux-musl
+	"
 builddir="$srcdir/realfilter-$pkgver"
 options="!check" # no test suite
 
@@ -29,7 +33,8 @@ build() {
 		-DRF_NATIVE_ARCH=OFF \
 		-DRF_SPA_PLUGIN_DIR=/usr/lib/spa-0.2/aec \
 		-DRF_LV2_DIR=/usr/lib/lv2 \
-		-DRF_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user
+		-DRF_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user \
+		-DRF_GUI_BINARY="$srcdir/realfilter-gui-$pkgver"
 	cmake --build "$builddir/build"
 }
 

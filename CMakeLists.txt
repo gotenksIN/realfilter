@@ -128,6 +128,11 @@ set(RF_LV2_DIR "${CMAKE_INSTALL_LIBDIR}/lv2" CACHE STRING
     "Install directory for LV2 bundles")
 set(RF_SYSTEMD_USER_UNIT_DIR "lib/systemd/user" CACHE STRING
     "Install directory for systemd user units")
+set(RF_GUI_BINARY "" CACHE FILEPATH
+    "Prebuilt realfilter-gui binary to install with its desktop entry and icon; empty to skip")
+if(RF_GUI_BINARY AND NOT EXISTS "${RF_GUI_BINARY}")
+    message(FATAL_ERROR "RF_GUI_BINARY does not exist: ${RF_GUI_BINARY}")
+endif()
 
 add_library(spa-aec-realfilter SHARED
     src/spa/aec-realfilter.c
@@ -205,3 +210,17 @@ install(FILES config/60-realfilter.conf
 install(FILES README.md LICENSE
     DESTINATION "${CMAKE_INSTALL_DOCDIR}"
 )
+if(RF_GUI_BINARY)
+    # makepkg and abuild link downloaded sources into srcdir; install the file, not the link.
+    file(REAL_PATH "${RF_GUI_BINARY}" RF_GUI_BINARY_FILE)
+    install(PROGRAMS "${RF_GUI_BINARY_FILE}"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        RENAME realfilter-gui
+    )
+    install(FILES gui/io.github.gotenksIN.realfilter.desktop
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/applications"
+    )
+    install(FILES gui/io.github.gotenksIN.realfilter.svg
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+    )
+endif()

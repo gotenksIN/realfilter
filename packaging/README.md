@@ -67,6 +67,22 @@ CMake installs:
   Packages that install under `/usr` place it at `/usr/share/realfilter/60-realfilter.conf`.
 - `README.md` and `LICENSE` to `${CMAKE_INSTALL_DOCDIR}`.
   Arch and Fedora relocate `LICENSE` to their license directories.
+- When `RF_GUI_BINARY` names a prebuilt `realfilter-gui` binary, CMake installs it to `${CMAKE_INSTALL_BINDIR}`, its desktop entry `io.github.gotenksIN.realfilter.desktop` to `${CMAKE_INSTALL_DATADIR}/applications`, and its icon `io.github.gotenksIN.realfilter.svg` to `${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps`.
+  CMake does not build the GUI: it is a Rust crate in `gui/` that pins its own toolchain.
+
+### Settings window
+
+- The release workflow builds `realfilter-gui` once per C library with the toolchain in `gui/rust-toolchain.toml` and attaches both binaries to the release:
+  `realfilter-gui-<version>-x86_64-linux-gnu` for Arch, Debian, Ubuntu, Fedora, and Gentoo, and `realfilter-gui-<version>-x86_64-linux-musl` for Alpine.
+  It builds the glibc binary on Ubuntu 26.04, the oldest glibc among those distributions.
+- Each recipe downloads its binary as a second source and passes it to CMake as `RF_GUI_BINARY`.
+  The release workflow hands the recipes its fresh build directly, because the assets upload after the packages build.
+- The binary loads `libwayland-client`, `libxkbcommon`, and for X11 sessions `libxcb` and `libxkbcommon-x11`, with `dlopen`, and Vulkan when present.
+  Package tools cannot detect these, so each recipe lists them as runtime dependencies.
+  Without a Vulkan driver, the window draws on the CPU.
+- NixOS builds the GUI from source in `packaging/nix/gui.nix`, because a tagged flake cannot pin the hash of a binary built after the tag.
+  nixpkgs provides the pinned Rust version.
+  Update `cargoHash` whenever `gui/Cargo.lock` changes.
 
 ### Activation and sidetone
 
@@ -93,8 +109,9 @@ CMake installs:
   Commit all source, license, configuration, and install changes, push `main`, and push tag `v0.2.0`.
   GitHub then serves the tag archive as `realfilter-0.2.0.tar.gz`.
   Tagged recipes need that tag before they build.
-- **Arch:** The `realfilter` PKGBUILD downloads the `v0.2.0` tag archive and checks its SHA-256 checksum.
-  The release workflow sets `pkgver` and `sha256sums` from the release tag archive, regenerates `.SRCINFO`, and pushes both to the AUR.
+- **Arch:** The `realfilter` PKGBUILD downloads the `v0.2.0` tag archive and the `realfilter-gui` release binary, and checks their SHA-256 checksums.
+  The committed recipe holds `SKIP` for the GUI binary, which does not exist before its release.
+  The release workflow sets `pkgver` and `sha256sums` from the release tag archive and the binary it builds, regenerates `.SRCINFO`, and pushes both to the AUR.
 - **Fedora:** `Source0` points to `https://github.com/gotenksIN/realfilter/archive/v%{version}/realfilter-%{version}.tar.gz`.
   Tag `v0.2.0` must exist so GitHub serves its `realfilter-0.2.0.tar.gz` archive.
 - **Alpine:** `source` points to `https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.gz`.
@@ -115,8 +132,8 @@ CMake installs:
 
 `.github/workflows/build-release-packages.yml` builds x86_64 packages for Arch, Debian unstable/testing, Ubuntu 26.04, Fedora 45, Alpine edge, and NixOS when a GitHub release is published.
 You can also run it manually with `workflow_dispatch` and an existing release tag such as `v0.2.0`.
-The tag must match the project version in `CMakeLists.txt`.
-The workflow creates a source archive from the tag, runs each distribution build in a container through `.github/scripts/build-*.sh`, uploads the package artifacts, and attaches them to that release with `gh release upload`.
+The tag must match the project version in `CMakeLists.txt`, and `gui/Cargo.toml` must carry the same version.
+The workflow creates a source archive from the tag, builds the `realfilter-gui` binaries with `.github/scripts/build-gui.sh`, runs each distribution build in a container through `.github/scripts/build-*.sh`, uploads the package artifacts, and attaches them and the GUI binaries to that release with `gh release upload`.
 It also pushes the Arch `PKGBUILD` and `.SRCINFO` to the `realfilter` AUR package after the Arch package builds.
 The `publish-aur` job authenticates with the `AUR_SSH_PRIVATE_KEY` repository secret, an SSH private key whose public key is registered on an AUR account that maintains `realfilter`.
 It makes no AUR commit when the AUR already has the same files.

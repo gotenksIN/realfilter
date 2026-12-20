@@ -54,6 +54,7 @@ Run only these checks:
 - `config/60-realfilter.conf`: PipeWire `module-echo-cancel` drop-in.
 - `config/realfilter-sidetone.service`: systemd user service for `pw-loopback` sidetone.
 - `scripts/install.sh`, `scripts/sidetone.sh`: build/install and sidetone control scripts.
+- `gui/`: `realfilter-gui` settings window, a Rust crate on Rune with its own pinned toolchain (`gui/rust-toolchain.toml`), desktop entry, and icon (`gui/io.github.gotenksIN.realfilter.svg`, hand-written SVG). CMake does not build it; `RF_GUI_BINARY` installs a prebuilt binary. Check it with `cargo clippy` in `gui/`.
 
 ## Real-time safety and DSP hot loops (`src/dsp/`)
 

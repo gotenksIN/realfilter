@@ -59,9 +59,10 @@ For microphone boost, multi-microphone pinning, and every effect option, see [Ru
 
 ### Settings window
 
-The `gui/` folder holds a settings window for the effect settings.
+Run `realfilter-gui`, or open **RealFilter** from your application menu, to change the effect settings in a window.
 It applies every change right away and saves it to `60-realfilter.conf`.
-Build and run it from a source checkout with Rust and `rustup`:
+The packages include it, and each GitHub release also attaches standalone binaries for glibc and musl systems.
+To build it from a source checkout, use Rust and `rustup`:
 
 ```bash
 cd gui

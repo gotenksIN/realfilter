@@ -16,7 +16,8 @@ override_dh_auto_configure:
 		-DRF_NATIVE_ARCH=OFF \
 		-DRF_SPA_PLUGIN_DIR=/usr/lib/$(DEB_HOST_MULTIARCH)/spa-0.2/aec \
 		-DRF_LV2_DIR=/usr/lib/lv2 \
-		-DRF_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user
+		-DRF_SYSTEMD_USER_UNIT_DIR=/usr/lib/systemd/user \
+		-DRF_GUI_BINARY=$(CURDIR)/realfilter-gui
 
 override_dh_auto_install:
 	dh_auto_install --destdir=debian/realfilter

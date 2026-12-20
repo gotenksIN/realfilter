@@ -20,6 +20,8 @@ fn scene(s: &mut App, status: Status) {
 }
 
 fn main() {
+    // Matches the installed desktop entry, so desktops show its name and icon for the window.
+    rune::set_app_id("io.github.gotenksIN.realfilter");
     let mut spec = rune::AppSpec::new("RealFilter", (900.0, 680.0), || unreachable!(), ui::view);
     spec.min_size = Some((760.0, 520.0));
     spec.fonts = rune_theme_opencode::FONTS;
