@@ -2,13 +2,17 @@
 //! panel of titled cards, each row a setting with its control on the right.
 
 use rune::{Align, Color, Cx, El, ScrollSpec, TextStyle, col, el, icon, row, spacer, text};
-use rune_kit::{Button, ButtonVariant, Callout, Kit, Slider, Switch};
+use rune_kit::{
+    Button, ButtonVariant, Callout, ControlSize, IconButton, IconButtonVariant, Kit, Slider, Switch,
+};
 use rune_theme_opencode::icons as oc;
 
 use crate::app::{App, PAGES, Page, Status};
 use crate::effects::{Kind, Setting, Value};
 
 const SIDEBAR_W: f32 = 232.0;
+/// The side of a small icon button, kept empty at the default so the slider does not shift.
+const RESET_W: f32 = 20.0;
 const TITLE: TextStyle = TextStyle::new(15.0, 640.0).lh(22.0);
 const SECTION: TextStyle = TextStyle::new(13.0, 530.0).lh(16.0);
 const BRAND: TextStyle = TextStyle::new(14.0, 640.0).lh(20.0);
@@ -329,10 +333,26 @@ fn slider_row(s: &App, k: &Kit, setting: Setting, title: &str, desc: &str, disab
     };
     let value = s.effects.get(setting).as_num();
     let shown = format_value(value, step, unit);
+    let default = setting.default_value();
+    let reset = if s.effects.get(setting) == default {
+        el().key("reset-slot").size(RESET_W, RESET_W).a11y_hidden()
+    } else {
+        let default_shown = format_value(default.as_num(), step, unit);
+        IconButton::new(&oc::RESET)
+            .variant(IconButtonVariant::GhostMuted)
+            .control_size(ControlSize::Small)
+            .label(format!("Reset {title} to default"))
+            .help(format!("Reset to default ({default_shown})"))
+            .disabled(disabled)
+            .on_press(move |s: &mut App| s.change(setting, default, true))
+            .build(k)
+            .key(format!("{}-reset", setting.key()))
+    };
     let control = row()
         .key("control")
         .gap(12.0)
         .center_y()
+        .child(reset)
         .child(
             Slider::new(format!("{}-slider", setting.key()), value)
                 .range(min..=max)
