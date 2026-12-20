@@ -1,3 +1,9 @@
+realfilter (0.3.2-1) unstable; urgency=medium
+
+  * Depend on hicolor-icon-theme, which owns the icon directories.
+
+ -- Omkar Chandorkar <gotenksIN@aospa.co>  Sun, 20 Dec 2026 19:43:08 +0530
+
 realfilter (0.3.1-1) unstable; urgency=medium
 
   * Load RealFilter for every user through a system PipeWire drop-in.

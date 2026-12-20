@@ -1,7 +1,7 @@
 # Maintainer: Omkar Chandorkar <gotenksIN@aospa.co>
 
 pkgname=realfilter-bin
-pkgver=0.3.1
+pkgver=0.3.2
 pkgrel=1
 # pkgrel of the realfilter package that the release workflow attaches to the release.
 _srcrel=1
