@@ -26,7 +26,7 @@ The recipes use it in `debian/control`, `debian/changelog`, the Arch and Alpine 
   The module enables nothing by default.
   Opt in to the effects with `services.realfilter.enable = true`.
   Opt in to sidetone with `services.realfilter.sidetone.enable = true` instead of running `realfilter-sidetone`.
-- **Gentoo:** `packaging/gentoo/media-sound/realfilter/realfilter-0.2.0.ebuild` and its `metadata.xml` provide the ebuild and upstream metadata.
+- **Gentoo:** `packaging/gentoo/media-sound/realfilter/realfilter-0.3.0.ebuild` and its `metadata.xml` provide the ebuild and upstream metadata.
 - **openSUSE and Void:** This repository includes no dedicated recipes for them.
   The Fedora spec is a starting point for RPM-family adaptation.
   openSUSE needs its own `BuildRequires` and macro names.
@@ -106,22 +106,22 @@ CMake installs:
 
 - The repository has no git tag and no GitHub release.
 - Packaging, license, and install changes in the working tree are not committed yet.
-  Commit all source, license, configuration, and install changes, push `main`, and push tag `v0.2.0`.
-  GitHub then serves the tag archive as `realfilter-0.2.0.tar.gz`.
+  Commit all source, license, configuration, and install changes, push `main`, and push tag `v0.3.0`.
+  GitHub then serves the tag archive as `realfilter-0.3.0.tar.gz`.
   Tagged recipes need that tag before they build.
-- **Arch:** The `realfilter` PKGBUILD downloads the `v0.2.0` tag archive and the `realfilter-gui` release binary, and checks their SHA-256 checksums.
+- **Arch:** The `realfilter` PKGBUILD downloads the `v0.3.0` tag archive and the `realfilter-gui` release binary, and checks their SHA-256 checksums.
   The committed recipe holds `SKIP` for the GUI binary, which does not exist before its release.
   The release workflow sets `pkgver` and `sha256sums` from the release tag archive and the binary it builds, regenerates `.SRCINFO`, and pushes both to the AUR.
 - **Fedora:** `Source0` points to `https://github.com/gotenksIN/realfilter/archive/v%{version}/realfilter-%{version}.tar.gz`.
-  Tag `v0.2.0` must exist so GitHub serves its `realfilter-0.2.0.tar.gz` archive.
+  Tag `v0.3.0` must exist so GitHub serves its `realfilter-0.3.0.tar.gz` archive.
 - **Alpine:** `source` points to `https://github.com/gotenksIN/realfilter/archive/refs/tags/v$pkgver.tar.gz`.
-  `sha512sums=""` is intentionally empty until tag `v0.2.0` exists.
+  `sha512sums=""` is intentionally empty until tag `v0.3.0` exists.
   Run `abuild checksum` in `packaging/alpine` after tagging to fill it from the real archive.
 - **Gentoo:** `SRC_URI` fetches the `v${PV}` tag archive as `${P}.tar.gz`.
   The package directory intentionally has no `Manifest`.
   `packaging/gentoo/` is not an ebuild repository; copy `packaging/gentoo/media-sound/realfilter` into an existing local overlay before generating metadata or building.
-  After tagging, run `pkgdev manifest` or `ebuild realfilter-0.2.0.ebuild manifest` in that package directory to generate the `Manifest`.
-- **Debian:** `debian/changelog` uses release version `0.2.0-1`, and no `debian/watch` exists.
+  After tagging, run `pkgdev manifest` or `ebuild realfilter-0.3.0.ebuild manifest` in that package directory to generate the `Manifest`.
+- **Debian:** `debian/changelog` uses release version `0.3.0-1`, and no `debian/watch` exists.
   A source package build needs a clean upstream orig tarball without `debian/` or `build/` once the changes are committed.
 - **Nix:** `flake.nix` sets `src = self`, so no source hash is pinned.
   No `flake.lock` is committed; run `nix flake lock` on Linux if you want a pinned nixpkgs input.
@@ -131,7 +131,7 @@ CMake installs:
 ## Release workflow
 
 `.github/workflows/build-release-packages.yml` builds x86_64 packages for Arch, Debian unstable/testing, Ubuntu 26.04, Fedora 45, Alpine edge, and NixOS when a GitHub release is published.
-You can also run it manually with `workflow_dispatch` and an existing release tag such as `v0.2.0`.
+You can also run it manually with `workflow_dispatch` and an existing release tag such as `v0.3.0`.
 The tag must match the project version in `CMakeLists.txt`, and `gui/Cargo.toml` must carry the same version.
 The workflow creates a source archive from the tag, builds the `realfilter-gui` binaries with `.github/scripts/build-gui.sh`, runs each distribution build in a container through `.github/scripts/build-*.sh`, uploads the package artifacts, and attaches them and the GUI binaries to that release with `gh release upload`.
 It also pushes the Arch `PKGBUILD` and `.SRCINFO` to the `realfilter` AUR package after the Arch package builds.
@@ -175,7 +175,7 @@ Run these commands in a Linux x86_64 environment after you meet the tag and rele
   Ubuntu 26.10 is blocked, and Ubuntu 27.04 development has `clang-23` in the archive.
 - **Fedora:** Build the spec on Fedora 45+ with `fedpkg --release f45 local` in a dist-git checkout, or with `mock` or COPR.
   Then check with `rpmlint` and `fedpkg --release f45 lint`.
-- **Alpine:** In `packaging/alpine`, run `abuild checksum && abuild -r` after tag `v0.2.0` exists.
+- **Alpine:** In `packaging/alpine`, run `abuild checksum && abuild -r` after tag `v0.3.0` exists.
 - **Nix:** On x86_64-linux, run `nix flake check --no-build`, then `nix build .#realfilter`.
   Run `nix flake lock` first if you pin nixpkgs.
 - **Gentoo:** Copy `packaging/gentoo/media-sound/realfilter` into an existing local overlay, then run `pkgdev manifest` there after tagging.
@@ -192,12 +192,12 @@ PipeWire plugin load, LV2 plugin load, and runtime audio tests still need a real
 ## Release and validation steps
 
 1. Commit all source, license, configuration, and install changes.
-   Push `main` and tag `v0.2.0`.
-   Confirm GitHub serves the tag archive as `realfilter-0.2.0.tar.gz`.
+   Push `main` and tag `v0.3.0`.
+   Confirm GitHub serves the tag archive as `realfilter-0.3.0.tar.gz`.
 2. Update release metadata from the real tag archive.
    Add a `debian/changelog` entry for the release version, and add `debian/watch` if wanted.
    Run `abuild checksum` for Alpine.
-   Copy the Gentoo package into a local overlay and run `pkgdev manifest` or `ebuild realfilter-0.2.0.ebuild manifest`.
+   Copy the Gentoo package into a local overlay and run `pkgdev manifest` or `ebuild realfilter-0.3.0.ebuild manifest`.
 3. Build every recipe in a clean Linux x86_64 environment: Arch container, Debian/Ubuntu sbuild or pbuilder, Fedora 45 `mock`/COPR, Alpine edge chroot/container, NixOS x86_64-linux builder, or Gentoo `~amd64` environment.
    Resolve build failures before release.
 4. Run the upstream verification commands from `AGENTS.md` on Linux instead of adding a test suite.

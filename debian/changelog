@@ -1,3 +1,10 @@
+realfilter (0.3.0-1) unstable; urgency=medium
+
+  * Change every effect setting while PipeWire runs.
+  * Add the realfilter-gui settings window.
+
+ -- Omkar Chandorkar <gotenksIN@aospa.co>  Sun, 20 Dec 2026 08:40:00 +0530
+
 realfilter (0.2.0-1) unstable; urgency=medium
 
   * Rename the project, commands, plugins and config keys to realfilter.

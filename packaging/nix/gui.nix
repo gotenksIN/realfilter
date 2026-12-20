@@ -12,11 +12,11 @@
 
 rustPlatform.buildRustPackage {
   pname = "realfilter-gui";
-  version = "0.2.0";
+  version = "0.3.0";
 
   src = "${src}/gui";
 
-  cargoHash = "sha256-TjKQdUTssui4LH71bECNYUlUCyqlCjQIxsHjadXrNyQ=";
+  cargoHash = "sha256-vDbTvKdKIc6E39mRydsvtLjy2p/XexQLgVOeWsy7gCs=";
 
   nativeBuildInputs = [ makeWrapper ];
 
